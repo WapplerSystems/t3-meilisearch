@@ -117,6 +117,21 @@ final class IndexEventListener implements LoggerAwareInterface
             return;
         }
 
+        // EXT:index passes only the page's OWN fe_group. A page below one
+        // whose restriction "extends to subpages" would land as public — the
+        // effective groups come from the rootline (FileAccessResolver rules).
+        $pageGroups = $this->fileAccessResolver->pageAccessGroups($event->pageUid);
+        if ($pageGroups === null) {
+            $engine->deleteDocument($indexName, $docId);
+            return;
+        }
+        if ($pageGroups !== [] && !(bool)$event->site->getSettings()->get('meilisearch.indexing.accessProtectedPages', false)) {
+            // Protected content stays out of the index unless the site opts in.
+            $engine->deleteDocument($indexName, $docId);
+            return;
+        }
+        $accessGroups = $this->fileAccessResolver::combine($event->accessGroups, $pageGroups);
+
         // Enrich with SEO meta straight from the pages row. The IndexPageEvent
         // only carries title + rendered content; subtitle/description/abstract/
         // keywords/pid live in the database and are valuable for ranking and
@@ -148,7 +163,7 @@ final class IndexEventListener implements LoggerAwareInterface
             'boost' => $this->boostCalculator->compositeFor($event->site, 'page', $pageMeta['boost']),
             'site' => $event->site->getIdentifier(),
             'indexProcessId' => $event->indexProcessId,
-            'accessGroups' => $event->accessGroups,
+            'accessGroups' => $accessGroups,
             'contentLanguage' => $this->languageDetector->detect($event->site, $this->normalize($event->content)),
         ];
 

@@ -13,6 +13,7 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use WapplerSystems\Meilisearch\Service\FileAccessResolver;
 
 /**
  * Adapter that scopes tx_news indexing to what the site's news plugins
@@ -28,7 +29,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * makeInstance() behind an isLoaded() guard so this service is harmless when
  * news isn't installed.
  */
-final class NewsPluginRecordSource implements PluginRecordSourceInterface, LoggerAwareInterface
+final class NewsPluginRecordSource implements PluginRecordSourceInterface, AccessAwarePluginRecordSourceInterface, LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
@@ -40,9 +41,13 @@ final class NewsPluginRecordSource implements PluginRecordSourceInterface, Logge
     /** @var array<string, int> resolved detail page uid per site identifier */
     private array $detailPidCache = [];
 
+    /** @var array<string, array<int, array<int, true>>> site => news uid => pids of the list plugins showing it */
+    private array $displayedOn = [];
+
     public function __construct(
         private readonly ConnectionPool $connectionPool,
         private readonly SiteFinder $siteFinder,
+        private readonly FileAccessResolver $accessResolver,
     ) {}
 
     public function getType(): string
@@ -94,6 +99,7 @@ final class NewsPluginRecordSource implements PluginRecordSourceInterface, Logge
                 $records = $newsRepository->findDemanded($demand, true);
                 foreach ($records as $news) {
                     $uids[(int)$news->getUid()] = true;
+                    $this->displayedOn[$id][(int)$news->getUid()][$plugin['pid']] = true;
                 }
             } catch (\Throwable $e) {
                 $this->logger?->warning(
@@ -104,6 +110,51 @@ final class NewsPluginRecordSource implements PluginRecordSourceInterface, Logge
         }
 
         return $this->reachableCache[$id] = $uids;
+    }
+
+    /**
+     * Public as soon as one page with a list plugin showing the news is
+     * public, otherwise the union of those pages' groups — AND the detail
+     * page's groups (a hit leads there). Without the DemandFactory (upstream
+     * georgringer/news) the plugin → news assignment is unknown; every news
+     * then counts as shown by every list plugin of the site.
+     */
+    public function accessGroupsFor(Site $site, int $uid): array
+    {
+        $id = $site->getIdentifier();
+        if ($this->isAvailable()) {
+            $this->collectReachableUids($site);
+            $pids = array_keys($this->displayedOn[$id][$uid] ?? []);
+        } else {
+            $pids = array_values(array_unique(array_column($this->findListPlugins($site), 'pid')));
+        }
+
+        $listGroups = null; // null = no visible list page (yet)
+        foreach ($pids as $pid) {
+            $groups = $this->accessResolver->pageAccessGroups((int)$pid);
+            if ($groups === null) {
+                continue;
+            }
+            if ($groups === []) {
+                $listGroups = [];
+                break;
+            }
+            $listGroups = array_values(array_unique(array_merge($listGroups ?? [], $groups)));
+        }
+        if ($pids === []) {
+            // Not shown by any list plugin (e.g. only linked directly): no
+            // information to derive anything from, the detail page decides.
+            $listGroups = [];
+        } elseif ($listGroups === null) {
+            return [FileAccessResolver::NOBODY];
+        }
+
+        $detailPid = $this->resolveDetailPid($site);
+        if ($detailPid > 0) {
+            $detailGroups = $this->accessResolver->pageAccessGroups($detailPid) ?? [FileAccessResolver::NOBODY];
+            return FileAccessResolver::combine($listGroups, $detailGroups);
+        }
+        return $listGroups;
     }
 
     public function buildUri(Site $site, int $uid, int $languageId): string

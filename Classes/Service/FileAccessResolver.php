@@ -59,6 +59,11 @@ final class FileAccessResolver
     /** @var array<int,list<list<int>>|null> pageUid => requirement sets, or null when the page is invisible */
     private array $pageCache = [];
 
+    /** Unix time the page tree was loaded; long-running workers re-read it after PAGE_TREE_MAX_AGE. */
+    private int $pagesLoadedAt = 0;
+
+    private const PAGE_TREE_MAX_AGE = 60;
+
     public function __construct(
         private readonly ConnectionPool $connectionPool,
     ) {}
@@ -101,6 +106,50 @@ final class FileAccessResolver
         }
         $combined = self::intersectAll([$metadataGroups, $derived]);
         return $combined === null || $combined === [] ? [self::NOBODY] : $combined;
+    }
+
+    /**
+     * accessGroups for content that lives on $pageUid: the page's own fe_group
+     * AND every ancestor's fe_group that extends to subpages, expressed as one
+     * "any of these groups" list (same rules as for file references).
+     *
+     * Returns null when the page or a hiding ancestor makes the content
+     * invisible (caller should not index it), [] for public content and
+     * [NOBODY] when the levels cannot be expressed as one group list.
+     *
+     * @return list<int>|null
+     */
+    public function pageAccessGroups(int $pageUid): ?array
+    {
+        if ($this->pages !== null && time() - $this->pagesLoadedAt > self::PAGE_TREE_MAX_AGE) {
+            // messenger:consume and the scheduler run for minutes or hours;
+            // a page protected in the meantime must not stay public in the index.
+            $this->reset();
+        }
+        $sets = $this->pageRequirements($pageUid);
+        if ($sets === null) {
+            return null;
+        }
+        $groups = self::intersectAll($sets);
+        if ($groups === null) {
+            return [];
+        }
+        return $groups === [] ? [self::NOBODY] : $groups;
+    }
+
+    /**
+     * AND of several accessGroups values ([] = public) as one accessGroups value.
+     *
+     * @param list<int> ...$accessGroups
+     * @return list<int>
+     */
+    public static function combine(array ...$accessGroups): array
+    {
+        $groups = self::intersectAll(array_values($accessGroups));
+        if ($groups === null) {
+            return [];
+        }
+        return $groups === [] ? [self::NOBODY] : $groups;
     }
 
     /**
@@ -304,6 +353,7 @@ final class FileAccessResolver
             return;
         }
         $this->pages = [];
+        $this->pagesLoadedAt = time();
         $qb = $this->connectionPool->getQueryBuilderForTable('pages');
         $qb->getRestrictions()->removeAll();
         $rows = $qb->select('uid', 'pid', 'hidden', 'fe_group', 'extendToSubpages', 'starttime', 'endtime')

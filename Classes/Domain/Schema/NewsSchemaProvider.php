@@ -12,8 +12,10 @@ use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
+use WapplerSystems\Meilisearch\Domain\RecordSource\AccessAwarePluginRecordSourceInterface;
 use WapplerSystems\Meilisearch\Domain\RecordSource\PluginRecordSourceInterface;
 use WapplerSystems\Meilisearch\Domain\RecordSource\PluginRecordSourceRegistry;
+use WapplerSystems\Meilisearch\Service\FileAccessResolver;
 use WapplerSystems\Meilisearch\Service\BoostCalculator;
 use WapplerSystems\Meilisearch\Service\HtmlToText;
 
@@ -124,6 +126,18 @@ final class NewsSchemaProvider implements SchemaProviderInterface, LoggerAwareIn
     }
 
     /**
+     * Source for detail URL and inherited access. Unlike newsSource() this does
+     * not require the scoping DemandFactory (only in the svewap/news fork):
+     * the detail page comes from the route enhancer, the access from the
+     * pages with news plugins — both work with upstream georgringer/news, where
+     * news hits used to end up without any link.
+     */
+    private function linkSource(): ?PluginRecordSourceInterface
+    {
+        return $this->recordSourceRegistry->get('news');
+    }
+
+    /**
      * A record is reachable iff itself (default language) or its parent
      * (translation) is in the plugin-derived reachable set.
      *
@@ -182,7 +196,7 @@ final class NewsSchemaProvider implements SchemaProviderInterface, LoggerAwareIn
             // (external URL, also t3://file etc.) link to their target, as
             // the news list does. '' when nothing is resolvable (record
             // still indexed, just without link).
-            'uri' => $this->resolveUri($row, $site, $source),
+            'uri' => $this->resolveUri($row, $site, $this->linkSource()),
             'title' => (string)$row['title'],
             'teaser' => $teaser,
             'bodytext' => $bodytext,
@@ -193,10 +207,27 @@ final class NewsSchemaProvider implements SchemaProviderInterface, LoggerAwareIn
             // the visitor needs one of these group ids in their context
             // groupIds to see the news item. Filter is applied at search
             // time by the AccessControlFilter service.
-            'accessGroups' => self::parseFeGroups((string)($row['fe_group'] ?? '')),
+            // ... AND what it inherits from the pages that display it (list
+            // plugins + detail page), see AccessAwarePluginRecordSourceInterface.
+            'accessGroups' => $this->accessGroups($row, $site),
             'boost' => $this->boostCalculator->compositeFor($site, 'news', $recordBoost),
             'contentLanguage' => $this->languageDetector->detect($site, trim($teaser . "\n\n" . $bodytext)),
         ];
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     * @return list<int>
+     */
+    private function accessGroups(array $row, Site $site): array
+    {
+        $own = self::parseFeGroups((string)($row['fe_group'] ?? ''));
+        $source = $this->linkSource();
+        if (!$source instanceof AccessAwarePluginRecordSourceInterface) {
+            return $own;
+        }
+        $defaultUid = (int)($row['l10n_parent'] ?? 0) ?: (int)$row['uid'];
+        return FileAccessResolver::combine($own, $source->accessGroupsFor($site, $defaultUid));
     }
 
     /**
