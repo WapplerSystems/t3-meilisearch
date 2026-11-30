@@ -110,6 +110,27 @@ final class QuestionLanguage
     }
 
     /**
+     * ISO code of the language a text is clearly written in, '' when it is
+     * too short or mixed. Same detection as resolve(), without the setting
+     * and without the conversation: what one question is written in.
+     *
+     * The model picks the language of a fixed reply itself ("[reply:no-answer:en]"),
+     * and a German question quoting an English message ("Was bedeutet die Meldung
+     * „Non-intended routine is being used“?", sup-06, Gregor 26.11.2026) got the
+     * English sentence. Where this detection is sure, it decides instead.
+     */
+    public function detectCode(Site $site, string $text): string
+    {
+        $codes = [];
+        foreach ($site->getLanguages() as $language) {
+            $codes[] = strtolower($language->getLocale()->getLanguageCode());
+        }
+        $others = array_map('strtolower', array_map('trim', self::stringList($site->getSettings()->get('meilisearch.rag.questionLanguage.otherLanguages', []))));
+
+        return $this->detect($site, $text, array_values(array_unique(array_filter([...$codes, ...$others]))));
+    }
+
+    /**
      * ISO code of the question, '' when it is too short or not clear.
      *
      * @param list<string> $candidates

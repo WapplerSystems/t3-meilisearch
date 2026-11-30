@@ -1035,7 +1035,7 @@ final class RagService implements LoggerAwareInterface
         }
 
         [$responseText, $outOfScope, $topic] = self::splitReplyTags($responseText);
-        $responseText = $this->expandFixedReplies($site, $responseText);
+        $responseText = $this->expandFixedReplies($site, $responseText, $this->replyLanguage($site, $event->question, $options));
         $topic = $this->knownTopic($site, $topic) ?: $questionTopic;
         $outOfScope = $outOfScope && !$this->namesSubject($site, $event->question);
         $citedIds = $outOfScope ? [] : $this->groundedCitations($site, $responseText, $hits);
@@ -1313,7 +1313,7 @@ final class RagService implements LoggerAwareInterface
         // the cached text as a single token chunk.
         if ($before->response !== null) {
             [$cachedText, $outOfScope, $topic] = self::splitReplyTags($before->response);
-            $cachedText = $this->expandFixedReplies($site, $cachedText);
+            $cachedText = $this->expandFixedReplies($site, $cachedText, $this->replyLanguage($site, $event->question, $options));
             $topic = $this->knownTopic($site, $topic) ?: $questionTopic;
             $outOfScope = $outOfScope && !$this->namesSubject($site, $event->question);
             $citedIds = $outOfScope ? [] : $this->groundedCitations($site, $cachedText, $hits);
@@ -1410,7 +1410,7 @@ final class RagService implements LoggerAwareInterface
                         continue;
                     }
                     $headDecided = true;
-                    $delta = $this->expandFixedReplies($site, self::splitReplyTags($head)[0]);
+                    $delta = $this->expandFixedReplies($site, self::splitReplyTags($head)[0], $this->replyLanguage($site, $event->question, $options));
                 }
                 // The blank line the model puts after the marker would
                 // otherwise open the bubble.
@@ -1424,7 +1424,7 @@ final class RagService implements LoggerAwareInterface
                 yield RagStreamChunk::token($delta);
             }
             if (!$holdBack && !$headDecided && trim(self::splitReplyTags($head)[0]) !== '') {
-                yield RagStreamChunk::token($this->expandFixedReplies($site, self::splitReplyTags($head)[0]));
+                yield RagStreamChunk::token($this->expandFixedReplies($site, self::splitReplyTags($head)[0], $this->replyLanguage($site, $event->question, $options)));
             }
         } catch (LlmException $e) {
             $this->logger?->error('RAG streaming failed: {message}', [
@@ -1449,7 +1449,7 @@ final class RagService implements LoggerAwareInterface
             yield RagStreamChunk::status(RagStreamChunk::PHASE_CHECKING);
         }
         [$accumulated, $outOfScope, $topic] = self::splitReplyTags($accumulated);
-        $accumulated = $this->expandFixedReplies($site, $accumulated);
+        $accumulated = $this->expandFixedReplies($site, $accumulated, $this->replyLanguage($site, $event->question, $options));
         $topic = $this->knownTopic($site, $topic) ?: $questionTopic;
         $outOfScope = $outOfScope && !$this->namesSubject($site, $event->question);
         $citedIds = $outOfScope ? [] : $this->groundedCitations($site, $accumulated, $hits);
@@ -2692,6 +2692,27 @@ final class RagService implements LoggerAwareInterface
     }
 
     /**
+     * meilisearch.rag.suggestions.links = false: the row under an answer holds
+     * only buttons that ask in the chat. A link there looks exactly like a
+     * question button, and a visitor who expected a follow-up question landed
+     * on another page instead (LINEAR, 25.11.2026). The pages stay reachable
+     * through the source list and the video cards, where they read as links.
+     *
+     * @param list<array<string,mixed>> $suggestions
+     * @return list<array<string,mixed>>
+     */
+    private function withoutLinks(Site $site, array $suggestions): array
+    {
+        if ((bool)$site->getSettings()->get('meilisearch.rag.suggestions.links', true)) {
+            return $suggestions;
+        }
+        return array_values(array_filter(
+            $suggestions,
+            static fn(array $s): bool => ($s['type'] ?? '') !== 'recommend',
+        ));
+    }
+
+    /**
      * Put the scopes the question could be re-asked in (see
      * RagScopeOptionsEvent) in front of the generated suggestions: the reader
      * gets the answer first and switches product, edition or release with one
@@ -2709,6 +2730,7 @@ final class RagService implements LoggerAwareInterface
      */
     private function withScopeOptions(array $suggestions, Site $site, string $question, array $hits, array $citedIds = []): array
     {
+        $suggestions = $this->withoutLinks($site, $suggestions);
         if ($hits === []) {
             return $suggestions;
         }
@@ -3234,9 +3256,10 @@ final class RagService implements LoggerAwareInterface
      * Replaces "[reply:<key>:<lang>]" with the configured sentence
      * (meilisearch.rag.fixedReplies, entries "<key>:<lang>:<sentence>").
      * Unknown language: the English sentence, else the first one of the key;
-     * unknown key: the tag is dropped, never shown.
+     * unknown key: the tag is dropped, never shown. $language (see
+     * replyLanguage()) replaces the language the tag names.
      */
-    private function expandFixedReplies(Site $site, string $text): string
+    private function expandFixedReplies(Site $site, string $text, string $language = ''): string
     {
         if (stripos($text, 'reply') === false) {
             return $text;
@@ -3249,10 +3272,34 @@ final class RagService implements LoggerAwareInterface
             }
         }
 
-        return (string)preg_replace_callback(self::REPLY_PATTERN, static function (array $m) use ($replies): string {
+        return (string)preg_replace_callback(self::REPLY_PATTERN, static function (array $m) use ($replies, $language): string {
             $byLanguage = $replies[strtolower($m[1])] ?? [];
-            return $byLanguage[strtolower($m[2])] ?? $byLanguage['en'] ?? (reset($byLanguage) ?: '');
+            return $byLanguage[$language !== '' && isset($byLanguage[$language]) ? $language : strtolower($m[2])]
+                ?? $byLanguage['en'] ?? (reset($byLanguage) ?: '');
         }, $text);
+    }
+
+    /**
+     * Language of the fixed replies in the model's answer, '' to keep the one
+     * its tag names.
+     *
+     * The model names it ("[reply:no-answer:en]") and gets it wrong when the
+     * question quotes another language: "Was bedeutet die Meldung „Non-intended
+     * routine is being used“?" got the English sentence (sup-06, Gregor
+     * 26.11.2026). A question clearly written in one language decides (function
+     * words, QuestionLanguage::detectCode()); one without any letter ("?", rob-K4)
+     * is in the language of the turn. Short or mixed questions keep the tag.
+     *
+     * @param array<string,mixed> $options
+     */
+    private function replyLanguage(Site $site, string $question, array $options): string
+    {
+        $code = $this->questionLanguage->detectCode($site, $question);
+        if ($code !== '') {
+            return $code;
+        }
+
+        return preg_match('/\pL/u', $question) === 1 ? '' : $this->languageCode($site, $options);
     }
 
     /**
