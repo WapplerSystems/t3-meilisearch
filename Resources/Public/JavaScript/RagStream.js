@@ -43,6 +43,18 @@
     const MAX_STREAM_ATTEMPTS = 3;
     // Grows with the attempt: 0.8s, then 1.6s.
     const STREAM_RETRY_DELAY = 800;
+    // sessionStorage: the question whose answer is still being written. A page
+    // change mid-answer no longer stops it on the server; the next page finds
+    // it here and waits for the stored answer (LINEAR 25.11.2026).
+    const KEY_PENDING = 'wsms-rag-pending';
+    // How long the next page waits for that answer, and how often it looks.
+    const PENDING_MAX_AGE = 120000;
+    const PENDING_POLL = 2500;
+    // Set while the page unloads: a stream cut by the navigation is no error
+    // to show and no reason to retry.
+    let leaving = false;
+    window.addEventListener('pagehide', function () { leaving = true; });
+    window.addEventListener('pageshow', function () { leaving = false; });
 
     function init(root) {
         // Idempotency: boot() runs on DOMContentLoaded and the chat widget
@@ -86,8 +98,12 @@
             feedbackComment: root.dataset.labelFeedbackComment || 'What did you expect instead? (optional)',
             feedbackCommentHint: root.dataset.labelFeedbackCommentHint || 'Please do not enter any personal data.',
             feedbackSend: root.dataset.labelFeedbackSend || 'Send feedback',
-            feedbackSupportText: root.dataset.labelFeedbackSupportText || 'Our support team will be glad to help you.'
+            feedbackSupportText: root.dataset.labelFeedbackSupportText || 'Our support team will be glad to help you.',
+            stop: root.dataset.labelStop || 'Stop answer',
+            finishing: root.dataset.labelFinishing || root.dataset.labelLoading || 'Generating answer…',
+            newWindow: root.dataset.labelNewWindow || 'opens in a new tab'
         };
+        const cancelEndpoint = root.dataset.cancelEndpoint || endpoint.replace(/\/stream$/, '/cancel');
         // Thumbs under each answer (meilisearch.rag.feedback.enabled): the
         // endpoint is empty when the feature is off.
         const feedback = {
@@ -101,18 +117,107 @@
         };
         const inputEl = form.querySelector('input[name="tx_wsmeilisearch_rag[q]"], input[name="q"]');
         const submitBtn = form.querySelector('[data-ws-meilisearch-rag-submit], button[type="submit"]');
-        const submitOriginal = submitBtn ? submitBtn.innerHTML : '';
+        let submitOriginal = submitBtn ? submitBtn.innerHTML : '';
+        let submitLabel = submitBtn ? (submitBtn.getAttribute('aria-label') || '') : '';
         let currentStream = null;
+        // The turn being answered: the stop button needs its key and question.
+        let currentTurn = null;
 
+        // While searching and writing, the send button is the stop button
+        // (LINEAR 25.11.2026). Busy ends with the answer text; the trailing
+        // suggestions are no reason to keep it.
         function setBusy(busy) {
+            root.dataset.ragBusy = busy ? '1' : '';
             if (!submitBtn) return;
-            submitBtn.disabled = busy;
             if (busy) {
+                if (submitBtn.dataset.ragStop !== '1') {
+                    submitOriginal = submitBtn.innerHTML;
+                    submitLabel = submitBtn.getAttribute('aria-label') || '';
+                }
+                submitBtn.dataset.ragStop = '1';
+                submitBtn.disabled = false;
                 submitBtn.setAttribute('aria-busy', 'true');
+                submitBtn.setAttribute('aria-label', labels.stop);
+                submitBtn.title = labels.stop;
+                submitBtn.classList.add('ws-meilisearch-rag-stop');
+                submitBtn.innerHTML = submitBtn.querySelector('svg') || submitOriginal.indexOf('<svg') !== -1
+                    ? STOP_ICON
+                    : escapeText(labels.stop);
             } else {
+                if (submitBtn.dataset.ragStop !== '1') return;
+                delete submitBtn.dataset.ragStop;
+                submitBtn.disabled = false;
                 submitBtn.removeAttribute('aria-busy');
+                submitBtn.classList.remove('ws-meilisearch-rag-stop');
+                if (submitLabel) {
+                    submitBtn.setAttribute('aria-label', submitLabel);
+                    submitBtn.title = submitLabel;
+                } else {
+                    submitBtn.removeAttribute('aria-label');
+                    submitBtn.removeAttribute('title');
+                }
                 submitBtn.innerHTML = submitOriginal;
             }
+        }
+
+        // Stop button / Esc: tell the server to end the model call, drop the
+        // half answer and put the question back for editing. The cancel goes
+        // out before the stream closes — a stream that merely loses its
+        // connection is finished on the server, by design.
+        function stop() {
+            if (root.dataset.ragBusy !== '1' || !currentTurn) return;
+            const turn = currentTurn;
+            if (turn.key) {
+                try {
+                    fetch(cancelEndpoint, {
+                        method: 'POST',
+                        credentials: 'include',
+                        keepalive: true,
+                        body: new URLSearchParams({ turn: turn.key })
+                    }).catch(function () { /* best effort */ });
+                } catch (_) { /* ignore */ }
+            }
+            if (currentStream) { currentStream.close(); currentStream = null; }
+            currentTurn = null;
+            pending(null);
+            setBusy(false);
+            const li = turn.answerEl.closest('.ws-meilisearch-rag-turn');
+            if (li) li.remove();
+            lastAsked = { q: '', at: 0 };
+            if (inputEl) {
+                inputEl.value = turn.question;
+                inputEl.focus();
+            }
+        }
+        root.addEventListener('wsms:rag-stop', stop);
+        // Directly on the button: a submit event is not guaranteed (another
+        // script on the page may swallow the click of a busy form).
+        if (submitBtn) {
+            submitBtn.addEventListener('click', function (e) {
+                if (root.dataset.ragBusy !== '1') return;
+                e.preventDefault();
+                e.stopPropagation();
+                stop();
+            });
+        }
+        root.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && root.dataset.ragBusy === '1') {
+                e.preventDefault();
+                // The widget closes its panel on Esc; while an answer runs,
+                // Esc means stop.
+                e.stopPropagation();
+                stop();
+            }
+        });
+
+        function pending(q) {
+            try {
+                if (q) {
+                    window.sessionStorage.setItem(KEY_PENDING, JSON.stringify({ q: q, at: Date.now() }));
+                } else {
+                    window.sessionStorage.removeItem(KEY_PENDING);
+                }
+            } catch (_) { /* storage blocked: the page change just loses the wait */ }
         }
 
         function readQuestion() {
@@ -122,6 +227,11 @@
 
         form.addEventListener('submit', function (e) {
             e.preventDefault();
+            // Enter in the input while an answer runs does nothing rather
+            // than stopping by accident; the button itself stops (above).
+            if (root.dataset.ragBusy === '1') {
+                return;
+            }
             const q = readQuestion();
             if (q === '') return;
             askAgain(q);
@@ -145,6 +255,9 @@
         // server-side conversation session.
         function reset(href) {
             if (currentStream) { currentStream.close(); currentStream = null; setBusy(false); }
+            currentTurn = null;
+            pending(null);
+            stopWaiting();
             if (href) {
                 fetch(href, { credentials: 'include' }).catch(function () { /* best effort */ });
             }
@@ -173,13 +286,103 @@
 
         // Thumbs under the answers of a reloaded transcript (Thread.html):
         // the same row as under a streamed answer, keyed by the stored turn.
-        root.querySelectorAll('[data-rag-feedback-key]').forEach(function (slot) {
-            renderFeedback({
-                feedbackEl: slot,
-                key: slot.getAttribute('data-rag-feedback-key') || '',
-                conversation: slot.getAttribute('data-rag-feedback-conversation') || ''
+        function wireStoredTurns(scope) {
+            scope.querySelectorAll('[data-rag-feedback-key]').forEach(function (slot) {
+                renderFeedback({
+                    feedbackEl: slot,
+                    key: slot.getAttribute('data-rag-feedback-key') || '',
+                    conversation: slot.getAttribute('data-rag-feedback-conversation') || ''
+                });
             });
-        });
+            markLinks(scope);
+        }
+        wireStoredTurns(root);
+        // Every link that turns up in an answer: own pages in this tab (the
+        // conversation comes along), other sites in a new one, marked.
+        new MutationObserver(function (records) {
+            records.forEach(function (r) {
+                r.addedNodes.forEach(function (n) { if (n.nodeType === 1) markLinks(n); });
+            });
+        }).observe(thread, { childList: true, subtree: true });
+
+        function markLinks(scope) {
+            const links = scope.tagName === 'A' ? [scope] : scope.querySelectorAll('a[href]');
+            Array.prototype.forEach.call(links, function (a) {
+                if (a.dataset.ragLinkMarked === '1' || a.hasAttribute('data-rag-reset')) return;
+                let url;
+                try { url = new URL(a.getAttribute('href'), window.location.href); } catch (_) { return; }
+                if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+                a.dataset.ragLinkMarked = '1';
+                if (url.host === window.location.host) {
+                    a.removeAttribute('target');
+                    return;
+                }
+                a.setAttribute('target', '_blank');
+                a.setAttribute('rel', 'noopener');
+                a.classList.add('ws-meilisearch-rag-external');
+                const hint = document.createElement('span');
+                hint.className = 'visually-hidden ws-meilisearch-rag-external__hint';
+                hint.textContent = ' (' + labels.newWindow + ')';
+                a.appendChild(hint);
+            });
+        }
+
+        // --- An answer still being written when the last page was left ----
+        // The server finishes and stores it; this page shows a turn with the
+        // spinner and fetches the transcript again until the answer is there.
+        let waitTimer = null;
+        function stopWaiting() {
+            if (waitTimer) { clearTimeout(waitTimer); waitTimer = null; }
+            const ph = thread.querySelector('[data-rag-pending]');
+            if (ph) ph.remove();
+        }
+        function lastQuestion(scope) {
+            const items = scope.querySelectorAll('.ws-meilisearch-rag-turn__question .card-text');
+            return items.length ? items[items.length - 1].textContent.trim() : '';
+        }
+        function resumePending() {
+            let p = null;
+            try { p = JSON.parse(window.sessionStorage.getItem(KEY_PENDING) || 'null'); } catch (_) { p = null; }
+            if (!p || !p.q || Date.now() - (p.at || 0) > PENDING_MAX_AGE) { pending(null); return; }
+            if (lastQuestion(thread) === String(p.q).trim()) { pending(null); return; }
+            const refreshUrl = root.dataset.refreshUrl || '';
+            if (refreshUrl === '') { pending(null); return; }
+            const placeholder = appendTurn(String(p.q));
+            const li = placeholder.answerEl.closest('.ws-meilisearch-rag-turn');
+            li.setAttribute('data-rag-pending', '1');
+            const label = placeholder.spinnerEl.querySelector('.ws-meilisearch-rag-spinner__label');
+            if (label) label.textContent = labels.finishing;
+            function poll() {
+                waitTimer = null;
+                fetch(refreshUrl, { credentials: 'include', headers: { 'X-Requested-With': 'fetch' } })
+                    .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error(String(r.status))); })
+                    .then(function (html) {
+                        if (!li.isConnected) return;
+                        const doc = new DOMParser().parseFromString(html, 'text/html');
+                        const fresh = doc.querySelector('[data-rag-thread]');
+                        if (fresh && lastQuestion(fresh) === String(p.q).trim()) {
+                            thread.innerHTML = fresh.innerHTML;
+                            wireStoredTurns(thread);
+                            pending(null);
+                            return;
+                        }
+                        again();
+                    })
+                    .catch(again);
+            }
+            function again() {
+                if (!li.isConnected) return;
+                if (Date.now() - (p.at || 0) > PENDING_MAX_AGE) {
+                    stopStreaming(placeholder);
+                    placeholder.answerEl.textContent = labels.interrupted;
+                    li.removeAttribute('data-rag-pending');
+                    pending(null);
+                    return;
+                }
+                waitTimer = setTimeout(poll, PENDING_POLL);
+            }
+            poll();
+        }
 
         // "Was this helpful?" row under a finished answer. Needs the key from
         // the `turn` frame; without it (feature off, old server) nothing is
@@ -347,6 +550,12 @@
         // and aria-busy have to be cleared together on every path that
         // finishes a turn — answer, clarification, error or dropped stream.
         function stopStreaming(turn) {
+            // The pending mark stays until `end`: the server stores the turn
+            // only after the trailing suggestions, so a page left between
+            // `done` and `end` still has to wait for it.
+            if (turn === currentTurn) {
+                currentTurn = null;
+            }
             turn.answerEl.dataset.streaming = 'false';
             turn.answerEl.removeAttribute('aria-busy');
             if (turn.spinnerEl) {
@@ -370,12 +579,15 @@
             if (key === lastAsked.q && now - lastAsked.at < 8000) return;
             lastAsked = { q: key, at: now };
             if (currentStream) currentStream.close();
+            stopWaiting();
             ask(q);
         }
 
         function ask(q) {
             const turn = appendTurn(q);
             if (inputEl) inputEl.value = '';
+            currentTurn = turn;
+            pending(q);
             setBusy(true);
             openStream(q, turn, 1);
         }
@@ -383,7 +595,10 @@
         // One attempt at the streamed answer. Split out of ask() so a retry
         // reuses the same turn instead of appending the question again.
         function openStream(q, turn, attempt) {
-            const es = new EventSource(endpoint + '?q=' + encodeURIComponent(q), { withCredentials: true });
+            // Our own turn key: the stop button can name the stream before
+            // the server's `turn` frame arrives. Kept across retries.
+            if (!turn.key) turn.key = newTurnKey();
+            const es = new EventSource(endpoint + '?q=' + encodeURIComponent(q) + '&turn=' + turn.key, { withCredentials: true });
             currentStream = es;
             let closeTimer = null;
             let acc = '';
@@ -391,7 +606,10 @@
             // retrying quietly and reporting: a stream that died mid-answer
             // must not be restarted, or the visitor reads the beginning twice.
             let received = false;
-            function finish() {
+            // Every regular end of the stream also ends the wait a page change
+            // would start; only a dropped connection keeps it (see onerror).
+            function finish(keepPending) {
+                if (!keepPending) pending(null);
                 if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
                 es.close();
                 currentStream = null;
@@ -527,7 +745,9 @@
             }
 
             es.onerror = function () {
-                finish();
+                // Leaving the page fires this too; the answer then continues
+                // on the server and the next page waits for it.
+                finish(true);
                 // Nothing arrived: the request never got off the ground. A
                 // recycled php-fpm worker, a deploy restarting the pool, a
                 // dropped mobile connection all look like this, and all of
@@ -539,12 +759,16 @@
                 // close it returned without even clearing the spinner, and on
                 // a transient one it showed the error AND closed the stream,
                 // cutting off the browser's own reconnect.
+                if (leaving) return;
                 if (!received && attempt < MAX_STREAM_ATTEMPTS) {
                     setTimeout(function () {
                         openStream(q, turn, attempt + 1);
                     }, STREAM_RETRY_DELAY * attempt);
                     return;
                 }
+                if (leaving) return;
+                // The pending mark stays: the server finishes the answer
+                // anyway, and the next page load picks it up.
                 stopStreaming(turn);
                 setBusy(false);
                 if (turn.answerEl.textContent.trim() === '') {
@@ -552,6 +776,8 @@
                 }
             };
         }
+
+        resumePending();
     }
 
     // Contact card under a turn the assistant could not ground. Mirrors
@@ -1004,6 +1230,14 @@
     function escapeAttr(s) {
         return escapeText(s).replace(/"/g, '&quot;');
     }
+
+    function newTurnKey() {
+        const bytes = new Uint8Array(16);
+        (window.crypto || window.msCrypto).getRandomValues(bytes);
+        return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    }
+
+    const STOP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 
     function boot(scope) {
         (scope || document).querySelectorAll('[data-ws-meilisearch-rag-stream]').forEach(init);

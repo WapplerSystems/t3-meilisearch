@@ -31,6 +31,11 @@ final class ChatProtocolRecorder implements LoggerAwareInterface
 
     /** Status for a streamed answer the visitor cancelled before it finished. */
     public const STATUS_ABORTED = 'aborted';
+    /** Stopped by the visitor with the stop button or Esc (not a page change, not an error). */
+    public const STATUS_CANCELLED = 'cancelled';
+
+    /** Every status a protocol row can carry, for the status filter. */
+    public const STATUSES = ['ok', 'no_context', 'failed', 'clarify', 'aborted', 'cancelled', 'off_topic', 'withdrawn', 'disabled'];
     /**
      * Answered, but the question was outside the assistant's subject. Kept
      * apart from `ok` so a recipe or a jailbreak attempt neither counts as an

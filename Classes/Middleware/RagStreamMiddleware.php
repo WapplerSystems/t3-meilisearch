@@ -22,6 +22,7 @@ use WapplerSystems\Meilisearch\Service\Rag\Protection\RagRequestGuard;
 use WapplerSystems\Meilisearch\Service\Rag\Protocol\ChatProtocolRecorder;
 use WapplerSystems\Meilisearch\Service\Rag\RagService;
 use WapplerSystems\Meilisearch\Service\Rag\RagStreamChunk;
+use WapplerSystems\Meilisearch\Service\Rag\StreamCancellation;
 use WapplerSystems\Meilisearch\Service\Rag\Turn;
 
 /**
@@ -54,6 +55,7 @@ final class RagStreamMiddleware implements MiddlewareInterface
         private readonly ChatProtocolRecorder $protocolRecorder,
         private readonly RagRequestGuard $requestGuard,
         private readonly LanguageServiceFactory $languageServiceFactory,
+        private readonly StreamCancellation $cancellation,
     ) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -194,10 +196,12 @@ final class RagStreamMiddleware implements MiddlewareInterface
         }
 
         // Without this PHP terminates the script at the first flush after the
-        // visitor closed the chat, and the connection_aborted() check below
-        // never gets to break the loop — the turn would vanish from both the
-        // conversation and the protocol. The loop still stops on abort, so
-        // the LLM is not kept streaming for nobody.
+        // visitor left, and the turn would vanish from both the conversation
+        // and the protocol. A lost connection does not stop the answer
+        // either: the visitor who clicks a source link mid-answer is on the
+        // next page, and that page shows the stored answer in full (LINEAR,
+        // 25.11.2026). Only the stop button ends the model call early
+        // (StreamCancellation, RagCancelEndpoint).
         ignore_user_abort(true);
 
         $this->sendSessionCookie($request, $site, $conversation);
@@ -211,12 +215,18 @@ final class RagStreamMiddleware implements MiddlewareInterface
         // handed out before the answer because the protocol row only comes
         // into being once the stream has ended. The conversation id rides
         // along so a "contact support" link can carry it.
-        $turnKey = '';
-        if ($this->protocolRecorder->isFeedbackEnabled($site)) {
-            $turnKey = ChatProtocolRecorder::newTurnKey();
-            $this->emitFrame(RagStreamChunk::turn($turnKey, $conversation->id));
-        }
+        // The same key is the permission for the stop button, so every
+        // stream hands one out; the protocol keeps it only for feedback.
+        // The client may bring its own key (query parameter `turn`), so the
+        // stop button works from the first second, before this frame arrives.
+        $clientKey = strtolower(trim((string)($request->getQueryParams()['turn'] ?? '')));
+        $turnKey = preg_match(ChatProtocolRecorder::TURN_KEY_PATTERN, $clientKey) === 1
+            ? $clientKey
+            : ChatProtocolRecorder::newTurnKey();
+        $this->emitFrame(RagStreamChunk::turn($turnKey, $conversation->id));
+        $feedbackKey = $this->protocolRecorder->isFeedbackEnabled($site) ? $turnKey : '';
         flush();
+        $cancelled = false;
 
         $finalChunk = null;
         // The sources frame passes by before the answer; keep it so the turn
@@ -258,12 +268,22 @@ final class RagStreamMiddleware implements MiddlewareInterface
             if ($chunk->type === RagStreamChunk::TYPE_DONE || $chunk->type === RagStreamChunk::TYPE_CLARIFY) {
                 $finalChunk = $chunk;
             }
-            if (connection_aborted()) {
+            if ($this->cancellation->isRequested($turnKey)) {
+                $cancelled = true;
                 break;
             }
         }
 
-        $this->recordProtocol($site, $languageId, $conversation->id, $question, $terminalChunk, $streamedText, $sources, $escalated, $turnKey, $request);
+        if ($cancelled) {
+            // Stopped by the visitor: the question goes back into the input,
+            // the half answer is gone, and the round is no history to build
+            // on. It still counted against the limits when it started.
+            $this->cancellation->forget($turnKey);
+            $this->protocolRecorder->record($site, $languageId, $conversation->id, $question, trim($streamedText), ChatProtocolRecorder::STATUS_CANCELLED, [], $sources, $escalated, turnKey: $feedbackKey, request: $request);
+            return;
+        }
+
+        $this->recordProtocol($site, $languageId, $conversation->id, $question, $terminalChunk, $streamedText, $sources, $escalated, $feedbackKey, $request);
 
         // Persist the conversation turn if we produced an answer or asked a
         // clarifying question. We can't piggy-back this on the controller (the
@@ -306,7 +326,7 @@ final class RagStreamMiddleware implements MiddlewareInterface
                     CitationRenderer::citationsFor($sources, $citedIds),
                     $suggestions,
                     array_values(array_map('strval', (array)($finalChunk->data['notes'] ?? []))),
-                    $turnKey,
+                    $feedbackKey,
                 );
             }
             $conversation = $conversation->withTurn($turn, $maxTurns);

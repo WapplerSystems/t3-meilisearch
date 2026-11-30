@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use WapplerSystems\Meilisearch\Middleware\KnowledgeResourceTopicMiddleware;
 use WapplerSystems\Meilisearch\Middleware\McpEndpoint;
+use WapplerSystems\Meilisearch\Middleware\RagCancelEndpoint;
 use WapplerSystems\Meilisearch\Middleware\RagFeedbackEndpoint;
 use WapplerSystems\Meilisearch\Middleware\RagStreamMiddleware;
 use WapplerSystems\Meilisearch\Middleware\SearchFragmentEndpoint;
@@ -27,6 +28,15 @@ return [
         'wapplersystems/meilisearch/rag-feedback' => [
             // Thumbs under a chat answer; same slot as the stream.
             'target' => RagFeedbackEndpoint::class,
+            'after' => ['typo3/cms-frontend/site'],
+            'before' => [
+                'typo3/cms-frontend/page-resolver',
+                'typo3/cms-frontend/base-redirect-resolver',
+            ],
+        ],
+        'wapplersystems/meilisearch/rag-cancel' => [
+            // Stop button of the chat; same slot as the stream.
+            'target' => RagCancelEndpoint::class,
             'after' => ['typo3/cms-frontend/site'],
             'before' => [
                 'typo3/cms-frontend/page-resolver',

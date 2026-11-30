@@ -890,6 +890,12 @@ settings:
     type: bool
     default: true
 
+  meilisearch.rag.suggestions.links:
+    label: 'RAG: link buttons among the suggestions'
+    description: 'When false, the suggestion row under an answer holds only buttons that ask in the chat (follow-up questions, narrower queries, scope options, related topics). The generator is then not asked for "recommend" buttons, and any that turn up are dropped. Reason: a link button looks exactly like a question button, so a visitor cannot tell beforehand whether a click asks in the chat or leaves the page. The pages stay reachable through the source list and the video cards. Default true keeps the old behaviour.'
+    type: bool
+    default: true
+
   meilisearch.rag.suggestions.requireCitation:
     label: 'RAG: buttons only under answers that cite a source'
     description: 'When true, no suggestion buttons (follow-ups, related topics, scope options) appear under an answer that cites nothing — e.g. "nothing found in the knowledge base". Buttons there lead from one dead end to the next.'

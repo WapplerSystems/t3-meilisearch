@@ -83,6 +83,18 @@
                 <source>Checking the answer …</source>
                 <target>Antwort wird geprüft …</target>
             </trans-unit>
+            <trans-unit id="rag.answer.stop">
+                <source>Stop answer</source>
+                <target>Antwort stoppen</target>
+            </trans-unit>
+            <trans-unit id="rag.answer.finishing">
+                <source>Finishing the answer …</source>
+                <target>Die Antwort wird fertiggestellt …</target>
+            </trans-unit>
+            <trans-unit id="rag.link.newWindow">
+                <source>opens in a new tab</source>
+                <target>öffnet in einem neuen Tab</target>
+            </trans-unit>
             <trans-unit id="rag.answer.interrupted">
                 <source>Connection to the server was interrupted.</source>
                 <target>Die Verbindung zum Server wurde unterbrochen.</target>

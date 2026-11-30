@@ -63,6 +63,15 @@
             <trans-unit id="rag.phase.checking">
                 <source>Checking the answer …</source>
             </trans-unit>
+            <trans-unit id="rag.answer.stop">
+                <source>Stop answer</source>
+            </trans-unit>
+            <trans-unit id="rag.answer.finishing">
+                <source>Finishing the answer …</source>
+            </trans-unit>
+            <trans-unit id="rag.link.newWindow">
+                <source>opens in a new tab</source>
+            </trans-unit>
             <trans-unit id="rag.answer.interrupted">
                 <source>Connection to the server was interrupted.</source>
             </trans-unit>

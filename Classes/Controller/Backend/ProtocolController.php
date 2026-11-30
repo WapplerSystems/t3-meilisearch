@@ -37,6 +37,7 @@ final class ProtocolController
     private string $pageFilter = '';
 
     private string $trafficFilter = '';
+    private string $statusFilter = '';
 
     public function __construct(
         private readonly ModuleTemplateFactory $moduleTemplateFactory,
@@ -106,6 +107,8 @@ final class ProtocolController
         // Page and traffic filters (LINEAR 18.11.2026: test page, internal traffic).
         $this->pageFilter = mb_substr(trim((string)($params['pageUrl'] ?? '')), 0, 255);
         $this->trafficFilter = in_array($params['traffic'] ?? '', ['internal', 'visitor'], true) ? (string)$params['traffic'] : '';
+        // Status filter (LINEAR 25.11.2026: "stopped by the visitor" apart from page change and error).
+        $this->statusFilter = in_array($params['status'] ?? '', ChatProtocolRecorder::STATUSES, true) ? (string)$params['status'] : '';
         $conversationParam = strtolower(trim((string)($params['conversation'] ?? '')));
         $page = max(1, (int)($params['page'] ?? 1));
 
@@ -157,6 +160,7 @@ final class ProtocolController
             clientUid: $originClient,
             pageUrl: $this->pageFilter,
             traffic: $this->trafficFilter,
+            status: $this->statusFilter,
         );
 
         $total = $this->repository->countConversations($filter);
@@ -207,6 +211,8 @@ final class ProtocolController
             'origin' => $origin,
             'pageFilter' => $this->pageFilter,
             'trafficFilter' => $this->trafficFilter,
+            'statusFilter' => $this->statusFilter,
+            'statusOptions' => ChatProtocolRecorder::STATUSES,
             'clientOptions' => array_map(
                 static fn (int $uid, string $title): array => ['value' => 'mcp:' . $uid, 'title' => $title],
                 array_keys($clientOptions),
@@ -428,6 +434,9 @@ final class ProtocolController
         }
         if ($this->trafficFilter !== '') {
             $extra['traffic'] = $this->trafficFilter;
+        }
+        if ($this->statusFilter !== '') {
+            $extra['status'] = $this->statusFilter;
         }
 
         return $this->context->route('protocol', array_merge($extra, $additional));

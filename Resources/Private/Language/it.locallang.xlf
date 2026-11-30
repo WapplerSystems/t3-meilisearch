@@ -167,6 +167,18 @@
                 <source>Checking the answer …</source>
                 <target>Verifica della risposta …</target>
             </trans-unit>
+            <trans-unit id="rag.answer.stop">
+                <source>Stop answer</source>
+                <target>Interrompi la risposta</target>
+            </trans-unit>
+            <trans-unit id="rag.answer.finishing">
+                <source>Finishing the answer …</source>
+                <target>La risposta è in fase di completamento …</target>
+            </trans-unit>
+            <trans-unit id="rag.link.newWindow">
+                <source>opens in a new tab</source>
+                <target>si apre in una nuova scheda</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

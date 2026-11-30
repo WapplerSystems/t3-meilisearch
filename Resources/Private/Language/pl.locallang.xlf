@@ -355,6 +355,18 @@
                 <source>Your question is too long. Please keep it shorter (at most %d characters).</source>
                 <target>Pytanie jest za długie. Skróć je (maksymalnie %d znaków).</target>
             </trans-unit>
+            <trans-unit id="rag.answer.stop">
+                <source>Stop answer</source>
+                <target>Zatrzymaj odpowiedź</target>
+            </trans-unit>
+            <trans-unit id="rag.answer.finishing">
+                <source>Finishing the answer …</source>
+                <target>Odpowiedź jest kończona …</target>
+            </trans-unit>
+            <trans-unit id="rag.link.newWindow">
+                <source>opens in a new tab</source>
+                <target>otwiera się w nowej karcie</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

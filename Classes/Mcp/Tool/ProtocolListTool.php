@@ -37,6 +37,7 @@ final class ProtocolListTool implements McpToolInterface
                 'channel' => ['type' => 'string', 'enum' => ['web', 'mcp'], 'description' => 'Only conversations of this origin.'],
                 'client' => ['type' => 'string', 'maxLength' => 255, 'description' => 'Only conversations asked through the MCP access with this title (exact).'],
                 'traffic' => ['type' => 'string', 'enum' => ['visitor', 'internal'], 'description' => 'visitor: without internal traffic; internal: only backend users and the own network.'],
+                'status' => ['type' => 'string', 'enum' => \WapplerSystems\Meilisearch\Service\Rag\Protocol\ChatProtocolRecorder::STATUSES, 'description' => 'Only conversations with at least one turn of this status. cancelled: stopped by the visitor (stop button, Esc); aborted: the connection ended before the answer (page closed, network); failed: error.'],
                 'page' => ['type' => 'string', 'maxLength' => 255, 'description' => 'Only conversations with a turn on a page whose path contains this (e.g. a test page).'],
                 'days' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 365, 'default' => 30],
                 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 20],
@@ -99,6 +100,13 @@ final class ProtocolListTool implements McpToolInterface
             }
             $traffic = $arguments['traffic'];
         }
+        $status = '';
+        if (array_key_exists('status', $arguments)) {
+            if (!in_array($arguments['status'], \WapplerSystems\Meilisearch\Service\Rag\Protocol\ChatProtocolRecorder::STATUSES, true)) {
+                throw new McpToolException('status must be one of: ' . implode(', ', \WapplerSystems\Meilisearch\Service\Rag\Protocol\ChatProtocolRecorder::STATUSES));
+            }
+            $status = $arguments['status'];
+        }
         $page = '';
         if (array_key_exists('page', $arguments)) {
             if (!is_string($arguments['page']) || mb_strlen($arguments['page']) > 255) {
@@ -121,6 +129,7 @@ final class ProtocolListTool implements McpToolInterface
             clientUid: $clientUid,
             pageUrl: $page,
             traffic: $traffic,
+            status: $status,
         );
 
         $total = $this->repository->countConversations($filter);

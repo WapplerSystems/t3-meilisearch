@@ -50,6 +50,10 @@ final class SuggestionGenerator implements LoggerAwareInterface
         . ' The "value" of a followup or refine is fed to a keyword document search, not read by a human — the "label" is the only text the user sees, so keep the label readable and make the value searchable. Reuse the domain and product terms of the Sources list character for character: never paraphrase a term, never split a compound word into its parts, never translate one. A "refine" value is written like a documentation title — compound noun plus the verb in the infinitive, no question words, no articles, two to five words. A "followup" value stays a natural question but must carry the source terms unchanged.'
         . ' Only suggest topics the Sources list shows the documentation actually covers. Do not invent adjacent topics, alternative procedures, troubleshooting cases or "what if it does not work" questions that are not visible there: they lead to a button that finds nothing. When the sources support fewer than %d useful suggestions, return fewer.';
 
+    private const SYSTEM_PROMPT_QUESTIONS = 'You generate short, actionable next-step suggestions for the user after a help-chat answer. Return ONLY a JSON array (no prose, no code fences). Each element is an object with: "type" = "followup" (a natural follow-up question) or "refine" (a narrower search query); "label" = the button text shown to the user (max ~8 words), in the same language as the user question; "value" = the question/query text to run. Never point to a page, document or video. Propose at most %d suggestions, most useful first. If nothing useful applies, return [].'
+        . ' The "value" of a followup or refine is fed to a keyword document search, not read by a human — the "label" is the only text the user sees, so keep the label readable and make the value searchable. Reuse the domain and product terms of the Sources list character for character: never paraphrase a term, never split a compound word into its parts, never translate one. A "refine" value is written like a documentation title — compound noun plus the verb in the infinitive, no question words, no articles, two to five words. A "followup" value stays a natural question but must carry the source terms unchanged.'
+        . ' Only suggest topics the Sources list shows the documentation actually covers. Do not invent adjacent topics, alternative procedures, troubleshooting cases or "what if it does not work" questions that are not visible there: they lead to a button that finds nothing. When the sources support fewer than %d useful suggestions, return fewer.';
+
     /**
      * @param array<string,mixed> $baseLlmOptions provider connection options
      * @return list<array{type:string,label:string,value:string}>
@@ -87,8 +91,15 @@ final class SuggestionGenerator implements LoggerAwareInterface
             $sourceLines[] = $id . ' | ' . ($title !== '' ? $title : '(untitled)');
         }
 
+        // Without link buttons the model spends no slot on a "recommend" the
+        // caller would drop anyway (meilisearch.rag.suggestions.links).
+        $links = (bool)$settings->get('meilisearch.rag.suggestions.links', true);
+        if (!$links) {
+            $byId = [];
+            $sourceLines = [];
+        }
         $messages = [
-            ['role' => 'system', 'content' => sprintf(self::SYSTEM_PROMPT, $max, $max)],
+            ['role' => 'system', 'content' => sprintf($links ? self::SYSTEM_PROMPT : self::SYSTEM_PROMPT_QUESTIONS, $max, $max)],
             ['role' => 'user', 'content' =>
                 "User question:\n" . $question
                 . "\n\nAnswer given:\n" . mb_substr(trim($answer->answer), 0, 1200)

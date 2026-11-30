@@ -355,6 +355,18 @@
                 <source>Your question is too long. Please keep it shorter (at most %d characters).</source>
                 <target>Sorunuz çok uzun. Lütfen daha kısa tutun (en fazla %d karakter).</target>
             </trans-unit>
+            <trans-unit id="rag.answer.stop">
+                <source>Stop answer</source>
+                <target>Yanıtı durdur</target>
+            </trans-unit>
+            <trans-unit id="rag.answer.finishing">
+                <source>Finishing the answer …</source>
+                <target>Yanıt tamamlanıyor …</target>
+            </trans-unit>
+            <trans-unit id="rag.link.newWindow">
+                <source>opens in a new tab</source>
+                <target>yeni sekmede açılır</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

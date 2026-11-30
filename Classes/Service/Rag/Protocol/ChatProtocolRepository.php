@@ -318,6 +318,11 @@ final class ChatProtocolRepository
             $qb->andHaving("MAX(internal) = ''");
         }
 
+        if ($filter->status !== '') {
+            $statusParam = $qb->createNamedParameter($filter->status, Connection::PARAM_STR);
+            $qb->andHaving('SUM(CASE WHEN status = ' . $statusParam . ' THEN 1 ELSE 0 END) > 0');
+        }
+
         if ($filter->onlyProblems) {
             $havingProblemsExpression = $this->problemsExpression($qb);
             $qb->andHaving(

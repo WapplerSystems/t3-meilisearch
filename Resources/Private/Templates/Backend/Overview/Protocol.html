@@ -42,6 +42,7 @@
                                     <f:else><span class="badge bg-success"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.ok"/></span></f:else>
                                 </f:if>
                             </f:then>
+                            <f:else if="{entry.status} == 'cancelled'"><span class="badge bg-secondary" title="{entry.status}"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.status.cancelled"/></span></f:else>
                             <f:else if="{entry.status} == 'off_topic'"><span class="badge bg-secondary" title="{entry.status}"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.status.off_topic"/></span></f:else>
                             <f:else><span class="badge bg-danger" title="{entry.status}"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.status.{entry.status}" default="{entry.status}"/></span></f:else>
                         </f:if>
@@ -180,6 +181,15 @@
                                 <option value=""><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.trafficAll"/></option>
                                 <option value="visitor" {f:if(condition: '{trafficFilter} == "visitor"', then: 'selected="selected"')}><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.trafficVisitor"/></option>
                                 <option value="internal" {f:if(condition: '{trafficFilter} == "internal"', then: 'selected="selected"')}><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.trafficInternal"/></option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label" for="status"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.statusFilter"/></label>
+                            <select name="status" id="status" class="form-select form-select-sm w-auto">
+                                <option value=""><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.statusAll"/></option>
+                                <f:for each="{statusOptions}" as="statusOption">
+                                    <option value="{statusOption}" {f:if(condition: '{statusFilter} == {statusOption}', then: 'selected="selected"')}><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.status.{statusOption}" default="{statusOption}"/></option>
+                                </f:for>
                             </select>
                         </div>
                         <div class="mb-2">

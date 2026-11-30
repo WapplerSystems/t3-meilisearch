@@ -44,5 +44,7 @@ final class ProtocolFilter
         public readonly string $pageUrl = '',
         /** internal | visitor | '' (all): internal traffic of the site owner (see TrafficOrigin). */
         public readonly string $traffic = '',
+        /** One of ChatProtocolRecorder::STATUSES: conversations with at least one turn of that status. */
+        public readonly string $status = '',
     ) {}
 }

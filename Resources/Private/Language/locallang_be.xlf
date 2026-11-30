@@ -775,10 +775,22 @@
                 <source>asked back</source>
             </trans-unit>
             <trans-unit id="be.protocol.status.aborted" resname="be.protocol.status.aborted">
-                <source>aborted by the visitor</source>
+                <source>connection ended (page closed, network)</source>
             </trans-unit>
             <trans-unit id="be.protocol.status.off_topic" resname="be.protocol.status.off_topic">
                 <source>off topic</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.status.cancelled" resname="be.protocol.status.cancelled">
+                <source>stopped by the visitor</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.status.ok" resname="be.protocol.status.ok">
+                <source>answered</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.statusFilter" resname="be.protocol.statusFilter">
+                <source>Status</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.statusAll" resname="be.protocol.statusAll">
+                <source>all</source>
             </trans-unit>
             <trans-unit id="be.protocol.status.withdrawn" resname="be.protocol.status.withdrawn">
                 <source>withdrawn by the answer check</source>

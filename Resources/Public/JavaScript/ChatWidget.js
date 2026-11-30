@@ -41,6 +41,12 @@
     const KEY_TEASER = 'wsms-chat-teaser';
     const KEY_OPENED = 'wsms-chat-opened';
     const KEY_EXPANDED = 'wsms-chat-expanded';
+    // Panel open on the last page / a conversation is running in this tab:
+    // the next page of the site picks both up (LINEAR 25.11.2026). The
+    // conversation itself stays on the server, keyed by the session cookie.
+    const KEY_OPEN = 'wsms-chat-open';
+    const KEY_ACTIVE = 'wsms-chat-active';
+    const KEY_PENDING = 'wsms-rag-pending';
     // Below this width the panel is full screen: no expand, no teaser.
     const DESKTOP = '(min-width: 768px)';
 
@@ -238,6 +244,13 @@
         // The greeting stands for the empty conversation: it disappears with
         // the first turn — streamed or restored from the session — and comes
         // back when the thread is cleared.
+        function syncActive() {
+            if (!thread) return;
+            const active = thread.children.length > 0;
+            sset(KEY_ACTIVE, active ? '1' : '');
+            launcher.classList.toggle('has-conversation', active && !opened);
+        }
+
         function syncGreeting() {
             if (greeting && thread) {
                 greeting.hidden = thread.children.length > 0;
@@ -291,6 +304,9 @@
 
         let opened = false;
         let loaded = false;
+        // Reopened by a page change, not by a click: the focus stays where
+        // the new page put it.
+        let restoring = false;
 
         function focusInput() {
             const input = body.querySelector('input[name="tx_wsmeilisearch_rag[q]"], input[name="q"]');
@@ -320,6 +336,9 @@
                     }
                     body.innerHTML = '';
                     shell = document.importNode(found, true);
+                    // RagStream.js fetches this again to pick up an answer
+                    // that was still being written when the last page closed.
+                    shell.dataset.refreshUrl = targetUrl;
                     body.appendChild(shell);
                     thread = shell.querySelector('[data-rag-thread]');
                     if (thread) {
@@ -331,6 +350,8 @@
                             new MutationObserver(syncGreeting).observe(thread, { childList: true });
                             syncGreeting();
                         }
+                        new MutationObserver(syncActive).observe(thread, { childList: true });
+                        syncActive();
                     }
                     dressForm(shell);
                     const disclaimer = buildDisclaimer();
@@ -341,7 +362,11 @@
                     if (typeof window.wsMeilisearchRagStreamInit === 'function') {
                         window.wsMeilisearchRagStreamInit(body);
                     }
-                    if (opened) {
+                    // A restored conversation opens at its latest turn.
+                    if (thread && thread.children.length) {
+                        body.scrollTop = body.scrollHeight;
+                    }
+                    if (opened && !restoring) {
                         focusInput();
                     }
                 })
@@ -358,12 +383,15 @@
             if (teaser) teaser.hidden = true;
         }
 
-        function open() {
+        function open(restore) {
             if (opened) {
                 return;
             }
             opened = true;
+            restoring = restore === true;
             sset(KEY_OPENED, '1');
+            sset(KEY_OPEN, '1');
+            launcher.classList.remove('has-conversation');
             hideTeaser();
             loadChat();
             panel.hidden = false;
@@ -376,6 +404,9 @@
             launcher.setAttribute('aria-expanded', 'true');
             // Keyboard users land in the input; before the shell has loaded,
             // on the close button, and loadChat() moves them on.
+            if (restoring) {
+                return;
+            }
             if (!focusInput()) {
                 panel.querySelector('[data-wsms-action="close"]').focus({ preventScroll: true });
             }
@@ -386,6 +417,9 @@
                 return;
             }
             opened = false;
+            restoring = false;
+            sset(KEY_OPEN, '');
+            launcher.classList.toggle('has-conversation', sget(KEY_ACTIVE) === '1');
             panel.classList.remove('is-open');
             launcher.classList.remove('is-active');
             launcher.setAttribute('aria-expanded', 'false');
@@ -407,7 +441,7 @@
         }
 
         launcher.addEventListener('click', function () {
-            opened ? close() : open();
+            opened ? close() : open(false);
         });
         panel.querySelector('.ws-meilisearch-chat-panel__header').addEventListener('click', function (e) {
             const btn = e.target.closest('[data-wsms-action]');
@@ -421,12 +455,18 @@
                 sset(KEY_EXPANDED, on ? '1' : '');
             } else if (action === 'new' && shell) {
                 shell.dispatchEvent(new CustomEvent('wsms:rag-reset'));
+                sset(KEY_ACTIVE, '');
                 syncGreeting();
                 body.scrollTop = 0;
             }
         });
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape' && opened) {
+                // While an answer is being written, Esc stops it instead.
+                if (shell && shell.dataset.ragBusy === '1') {
+                    shell.dispatchEvent(new CustomEvent('wsms:rag-stop'));
+                    return;
+                }
                 close();
             }
         });
@@ -434,7 +474,7 @@
         // --- Teaser bubble ----------------------------------------------
 
         if (teaser) {
-            teaser.querySelector('.ws-meilisearch-chat-teaser__open').addEventListener('click', open);
+            teaser.querySelector('.ws-meilisearch-chat-teaser__open').addEventListener('click', function () { open(false); });
             teaser.querySelector('.ws-meilisearch-chat-teaser__close').addEventListener('click', function () {
                 hideTeaser();
                 launcher.focus({ preventScroll: true });
@@ -448,6 +488,20 @@
                     sset(KEY_TEASER, '1');
                 }, Math.max(0, Number(teaserCfg.delay) || 0) * 1000);
             }
+        }
+
+        // --- Page change within the site -----------------------------------
+        // Open on the last page: open again, on a desktop. On a phone the
+        // panel covers the page the visitor just went to, so the launcher
+        // only shows that a conversation is waiting. An answer still being
+        // written is the exception: it is what the visitor is waiting for.
+        const wasOpen = sget(KEY_OPEN) === '1';
+        const waiting = !!sget(KEY_PENDING);
+        if (wasOpen && (desktop.matches || waiting)) {
+            open(true);
+        } else {
+            if (wasOpen) sset(KEY_OPEN, '');
+            launcher.classList.toggle('has-conversation', sget(KEY_ACTIVE) === '1' || waiting);
         }
     }
 }());

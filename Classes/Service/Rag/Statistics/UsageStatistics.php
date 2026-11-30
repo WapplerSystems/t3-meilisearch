@@ -42,7 +42,7 @@ final class UsageStatistics
     public function summary(?string $siteIdentifier, int $since, string $channel = ChatProtocolRecorder::CHANNEL_WEB): array
     {
         $summary = ['turns' => 0, 'conversations' => 0, 'status' => [], 'escalated' => 0, 'ratedUp' => 0, 'ratedDown' => 0, 'lastTurn' => 0];
-        foreach (['ok', 'no_context', 'failed', 'clarify', 'aborted', 'off_topic', 'withdrawn'] as $status) {
+        foreach (['ok', 'no_context', 'failed', 'clarify', 'aborted', 'cancelled', 'off_topic', 'withdrawn'] as $status) {
             $summary['status'][$status] = 0;
         }
         $conversations = [];

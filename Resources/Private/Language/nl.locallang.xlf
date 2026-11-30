@@ -355,6 +355,18 @@
                 <source>Your question is too long. Please keep it shorter (at most %d characters).</source>
                 <target>Uw vraag is te lang. Houd hem korter (maximaal %d tekens).</target>
             </trans-unit>
+            <trans-unit id="rag.answer.stop">
+                <source>Stop answer</source>
+                <target>Antwoord stoppen</target>
+            </trans-unit>
+            <trans-unit id="rag.answer.finishing">
+                <source>Finishing the answer …</source>
+                <target>Het antwoord wordt afgerond …</target>
+            </trans-unit>
+            <trans-unit id="rag.link.newWindow">
+                <source>opens in a new tab</source>
+                <target>opent in een nieuw tabblad</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

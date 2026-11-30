@@ -774,3 +774,26 @@
         transform: none;
     }
 }
+
+/* A conversation is waiting in this tab (page change with the panel closed,
+ * or on a phone, where the panel is not reopened over the new page). */
+.ws-meilisearch-chat-launcher.has-conversation::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--wsms-chat-accent, #e30613);
+    box-shadow: 0 0 0 2px var(--wsms-chat-primary);
+}
+
+/* While an answer is written the send button is the stop button. */
+.ws-meilisearch-chat .ws-meilisearch-rag-embed .ws-meilisearch-chat-send.ws-meilisearch-rag-stop {
+    cursor: pointer;
+}
+.ws-meilisearch-chat-send.ws-meilisearch-rag-stop svg {
+    width: 16px;
+    height: 16px;
+}
