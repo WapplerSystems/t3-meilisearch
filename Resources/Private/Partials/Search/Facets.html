@@ -118,7 +118,6 @@
                                 id="{facetId}"
                                 name="tx_wsmeilisearch_search[filters][{attribute}][]"
                                 value="{value}"
-                                onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()"
                                 {f:if(condition: '{active} == 1', then: 'checked="checked"')}/>
                             <label class="form-check-label d-flex justify-content-between align-items-center w-100" for="{facetId}">
                                 <span>{displayLabel -> f:format.trim()}</span>

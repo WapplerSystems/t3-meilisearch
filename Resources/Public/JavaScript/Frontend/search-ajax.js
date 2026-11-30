@@ -44,8 +44,10 @@
     }
 
     /**
-     * Strip the inline `onchange="this.form.requestSubmit()"` the Facets
-     * partial renders for the no-JS fallback. Otherwise it fires alongside
+     * Strip an inline `onchange="this.form.requestSubmit()"` from overridden
+     * Facets partials (the shipped partial no longer renders it: inline event
+     * handlers violate a Content-Security-Policy without 'unsafe-hashes',
+     * and without JavaScript they never ran anyway). Otherwise it fires alongside
      * our delegated change listener, the implicit submit reaches the form's
      * submit handler, and the submit handler erases the filters (it treats
      * any submit as a "fresh search"). Net result: filter sticks server-
