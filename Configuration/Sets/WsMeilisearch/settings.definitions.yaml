@@ -1112,6 +1112,18 @@ settings:
     type: stringlist
     default: []
 
+  meilisearch.searchTerms.count:
+    label: 'Search terms: how many the model proposes per page'
+    description: 'ws_meilisearch:page-search-terms asks the model for up to this many words visitors would search a page by (3 to 20). They are stored per page and appended to the indexed page text.'
+    type: int
+    default: 10
+
+  meilisearch.searchTerms.excludedPageTrees:
+    label: 'Search terms: page trees without proposals'
+    description: 'Root page uids, comma-separated, whose pages get no proposed search terms (e.g. a large online help). The pages are indexed as usual.'
+    type: string
+    default: ''
+
   meilisearch.rag.documentationQueries.enabled:
     label: 'RAG: also search for help-page titles'
     description: 'The model writes how help pages answering the question would be titled ("Gebäude aus einem CAD-Programm erfassen" for "Wie übernehme ich das Gebäudemodell in die Heizlast?"); the question and these titles are searched and the hit lists merged (reciprocal rank fusion). Closes the gap between the visitor''s and the documentation''s wording. One short model call and a few more searches per question.'

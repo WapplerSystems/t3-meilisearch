@@ -87,6 +87,14 @@
                 <source>Search</source>
                 <target>Suche</target>
             </trans-unit>
+            <trans-unit id="tca.searchTerms.label" resname="tca.searchTerms.label">
+                <source>Search terms</source>
+                <target>Suchbegriffe</target>
+            </trans-unit>
+            <trans-unit id="tca.searchTerms.description" resname="tca.searchTerms.description">
+                <source>Words visitors search this page by, also those the page itself does not use. Comma-separated; appended to the page text in the search index. Proposed by ws_meilisearch:page-search-terms.</source>
+                <target>Begriffe, mit denen Besucher diese Seite suchen, auch solche, die auf der Seite selbst nicht vorkommen. Durch Komma getrennt; werden im Suchindex an den Seitentext angehängt. Vorschlag per ws_meilisearch:page-search-terms.</target>
+            </trans-unit>
             <trans-unit id="tca.boost.label">
                 <source>Search ranking boost</source>
                 <target>Such-Ranking-Gewichtung</target>

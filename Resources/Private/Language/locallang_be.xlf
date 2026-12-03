@@ -66,6 +66,12 @@
             <trans-unit id="tca.boost.tab">
                 <source>Search</source>
             </trans-unit>
+            <trans-unit id="tca.searchTerms.label" resname="tca.searchTerms.label">
+                <source>Search terms</source>
+            </trans-unit>
+            <trans-unit id="tca.searchTerms.description" resname="tca.searchTerms.description">
+                <source>Words visitors search this page by, also those the page itself does not use. Comma-separated; appended to the page text in the search index. Proposed by ws_meilisearch:page-search-terms.</source>
+            </trans-unit>
             <trans-unit id="tca.boost.label">
                 <source>Search ranking boost</source>
             </trans-unit>

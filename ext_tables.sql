@@ -9,7 +9,10 @@ CREATE TABLE tx_scheduler_task (
 -- to the `boost` field on every document by the indexer pipeline; see
 -- BoostCalculator + IndexEventListener + NewsSchemaProvider.
 CREATE TABLE pages (
-    tx_wsmeilisearch_boost TINYINT(1) UNSIGNED DEFAULT 2 NOT NULL
+    tx_wsmeilisearch_boost TINYINT(1) UNSIGNED DEFAULT 2 NOT NULL,
+    -- Words a visitor would search this page by, appended to the page's
+    -- indexed text (see PageSearchTerms). Per language row.
+    tx_wsmeilisearch_search_terms TEXT
 );
 
 CREATE TABLE tx_news_domain_model_news (

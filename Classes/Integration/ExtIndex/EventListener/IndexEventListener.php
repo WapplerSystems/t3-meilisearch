@@ -25,6 +25,7 @@ use WapplerSystems\Meilisearch\Service\Indexing\EmbeddingFailedException;
 use WapplerSystems\Meilisearch\Service\LanguageDetector;
 use WapplerSystems\Meilisearch\Service\PageIndexEligibility;
 use WapplerSystems\Meilisearch\Service\SearchEngineFactory;
+use WapplerSystems\Meilisearch\Service\Search\PageSearchTerms;
 
 /**
  * Maps EXT:index page/file events into the ws_meilisearch SEAL engine.
@@ -76,6 +77,7 @@ final class IndexEventListener implements LoggerAwareInterface
         private readonly HtmlToText $htmlToText,
         private readonly \WapplerSystems\Meilisearch\Service\FileAccessResolver $fileAccessResolver,
         private readonly PageIndexEligibility $pageIndexEligibility,
+        private readonly PageSearchTerms $pageSearchTerms,
     ) {}
 
     #[AsEventListener('ws-meilisearch-ext-index-page')]
@@ -139,7 +141,9 @@ final class IndexEventListener implements LoggerAwareInterface
             'description' => $pageMeta['description'],
             'abstract' => $pageMeta['abstract'],
             'keywords' => $pageMeta['keywords'],
-            'content' => $this->normalize($event->content),
+            // Words visitors search the page by (PageSearchTerms) go into the
+            // text, so the keyword and the vector search both see them.
+            'content' => PageSearchTerms::appendTo($this->normalize($event->content), $this->pageSearchTerms->stored($event->pageUid, $event->language)),
             'uri' => $event->uri,
             'boost' => $this->boostCalculator->compositeFor($event->site, 'page', $pageMeta['boost']),
             'site' => $event->site->getIdentifier(),
