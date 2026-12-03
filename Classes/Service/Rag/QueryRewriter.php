@@ -77,8 +77,14 @@ final class QueryRewriter implements LoggerAwareInterface
      * übernehmen" first (LINEAR, 12.11.2026); a title written the way a help
      * names the task closes that gap. %1$d = number of titles, %2$s = the
      * site's own context sentence.
+     *
+     * The same gap exists for the company's own pages: "Wo finde ich eure
+     * Stellenanzeigen?" found a lesson "Reports auswerten und betroffene
+     * Stellen anzeigen" and blog posts on a career fair, never the page
+     * "Karriere" — the website does not say "Stellenanzeigen" (LINEAR,
+     * 04.12.2026). For such questions the titles are those of website pages.
      */
-    private const DOCUMENTATION_PROMPT = 'You help a search engine find the page of a software help that answers a question.%2$s Write the titles such help pages would have, in the documentation\'s own wording: the task as the help names it, with the verb in the infinitive at the end ("Gebäude aus einem CAD-Programm erfassen", "Lizenz freigeben", "install software packages"). Name what the help would name, including where something comes from or the step before the asked one when the question implies it. Write %1$d titles, one per line, nothing else.';
+    private const DOCUMENTATION_PROMPT = 'You help a search engine find the page that answers a question.%2$s Most questions are about the software: then write the titles its help pages would have, in the documentation\'s own wording: the task as the help names it, with the verb in the infinitive at the end ("Gebäude aus einem CAD-Programm erfassen", "Lizenz freigeben", "install software packages"). Name what the help would name, including where something comes from or the step before the asked one when the question implies it. If the question is about the company or its website instead (jobs, contact, events, trade fairs, news, training dates, downloads, newsletter), write the titles such pages of a company website would have, in the words a company website uses for them, not the visitor\'s ("Karriere" and "Stellenangebote" for job ads, "Kontakt" for how to reach someone, "Messen und Veranstaltungen" for trade fairs). Write %1$d titles, one per line, nothing else.';
 
     private const LANGUAGE_SUFFIX = ' The query MUST be written in %s, whatever language the question uses — it is matched against documents in %s only.';
 
