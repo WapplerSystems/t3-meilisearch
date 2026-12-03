@@ -26,7 +26,7 @@ final class PageSearchTerms
 {
     public const COLUMN = 'tx_wsmeilisearch_search_terms';
 
-    private const PROMPT = 'You help visitors find the pages of a company website. Given the title and text of one page, write up to %1$d words or short phrases (at most four words each) that a visitor might type into the website\'s search or chat to find this page. Prefer everyday words and synonyms that the page itself does not use (for a careers page e.g. "Stellenanzeigen", "Jobs", "offene Stellen"; for a contact page "Telefonnummer", "Ansprechpartner"). Write them in %2$s. One per line, no numbering, no explanation.';
+    private const PROMPT = 'You help visitors find the pages of a company website. Given the title and text of one page, write up to %1$d words or short phrases (at most four words each) that a visitor might type into the website\'s search or chat when looking for what this page is for. Describe the purpose of the page in the visitor\'s everyday words, including synonyms the page itself does not use (for a careers page e.g. "Stellenanzeigen", "Jobs", "offene Stellen", "Bewerbung"; for a contact page "Telefonnummer", "Ansprechpartner"). Never list technical subjects, products or software functions the page only mentions (e.g. heat load, cooling load, standards): those belong to the software help, and a visitor asking about them must not land on this page. Write them in %2$s. One per line, no numbering, no explanation.';
 
     public function __construct(
         private readonly LlmProviderRegistry $providerRegistry,
