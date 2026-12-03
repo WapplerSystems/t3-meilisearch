@@ -93,6 +93,9 @@ final class ProtocolGetTool implements McpToolInterface
                 'question' => $entry->question,
                 'answer' => $entry->answer,
                 'status' => $entry->status,
+                // Why a withdrawn answer was withdrawn, with the start of the
+                // model's own answer; '' when nothing was withdrawn.
+                'guardNote' => $entry->guardNote,
                 'escalated' => $entry->escalated,
                 'citedIds' => $entry->citedIds,
                 'sources' => $sources,

@@ -1196,6 +1196,12 @@ settings:
     type: bool
     default: false
 
+  meilisearch.rag.followUpTopicChange:
+    label: 'RAG: search a follow-up on a new subject on its own'
+    description: 'A follow-up with at least two words of its own (five letters or more, neither in the previous question nor in the previous answer) and no word that refers back ("das", "dort", "it") is searched like a first question: no rewrite with the conversation, no kept citations of the previous answer. The answer still sees the conversation.'
+    type: bool
+    default: false
+
   meilisearch.rag.followUpOwnWording:
     label: 'RAG: search a follow-up as typed as well'
     description: 'A follow-up that brings a word of its own (five letters or more, not in the previous question) is searched as typed next to its rewritten form, merged by rank fusion. Without it, "Was ist der Breitenfaktor" after a question on the legend finds legend pages only.'
@@ -1237,6 +1243,12 @@ settings:
     description: 'How many prior (question, answer) pairs to remember. Higher = better context but more tokens (and slower / costlier per call). Default 3.'
     type: int
     default: 3
+
+  meilisearch.rag.clarification.aliases:
+    label: 'Aliases for the choices of a question back'
+    description: 'Comma-separated alias=Label pairs, e.g. "acad=AutoCAD,rvt=Revit". A short typed reply to a question back counts like its button when it names a button label or one of these aliases.'
+    type: string
+    default: ''
 
   meilisearch.rag.conversation.sessionKey:
     label: 'Session key'

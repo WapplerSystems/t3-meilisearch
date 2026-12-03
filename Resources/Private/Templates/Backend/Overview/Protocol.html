@@ -63,6 +63,11 @@
                         <a href="{entry.knowledgeUrl}" class="btn btn-sm btn-outline-primary ms-auto"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.addAsKnowledge"/></a>
                     </div>
                     <div class="card-body">
+                        <f:if condition="{entry.guardNote}">
+                            <div class="alert alert-secondary py-2 small">
+                                <strong><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.guardNote"/></strong> {entry.guardNote}
+                            </div>
+                        </f:if>
                         <f:if condition="{entry.feedbackReasons} || {entry.feedbackComment}">
                             <div class="alert alert-danger py-2">
                                 <f:if condition="{entry.feedbackReasons}">

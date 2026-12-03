@@ -94,6 +94,14 @@ final class RagAnswerGuardEvent
     }
 
     /**
+     * The model's answer as it came in, before any revision.
+     */
+    public function getOriginalAnswer(): string
+    {
+        return $this->answer;
+    }
+
+    /**
      * The revised answer, null when no listener revised it.
      */
     public function getRevisedAnswer(): ?string

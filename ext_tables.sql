@@ -259,6 +259,12 @@ CREATE TABLE tx_wsmeilisearch_rag_protocol (
     -- visitor: backend (a logged-in backend user) or network (a client IP
     -- in meilisearch.rag.protocol.internalNetworks).
     internal        VARCHAR(16) DEFAULT '' NOT NULL,
+    -- Why the answer guard withdrew the answer or asked back instead, with
+    -- the start of the model's own answer ("ungrounded — In LINEAR …"), ''
+    -- otherwise. A withdrawal shows the visitor only "nichts gefunden"; without
+    -- the reason the same question passing once and failing once could not be
+    -- told apart (LINEAR 30.11.2026).
+    guard_note      TEXT,
 
     PRIMARY KEY (uid),
     KEY conversation (conversation_id, crdate),

@@ -46,6 +46,14 @@ use WapplerSystems\Meilisearch\Service\Rag\Statistics\UsageCounter;
 final class RagService implements LoggerAwareInterface
 {
     /** Words of a reaction to the previous answer, no subject of their own (withOwnWording()). */
+    /** Words of a follow-up that point back to the previous turn, see isTopicChange(). */
+    private const REFERRING_WORDS = [
+        'das', 'dies', 'diese', 'dieser', 'dieses', 'es', 'dort', 'dafür', 'dazu', 'damit', 'davon', 'darin',
+        'hier', 'hierfür', 'dann', 'auch', 'noch', 'dasselbe', 'genauso', 'ebenso', 'trotzdem', 'immer',
+        'it', 'this', 'that', 'these', 'those', 'there', 'then', 'also', 'same', 'still',
+        'dat', 'deze', 'daar', 'ook', 'to', 'tam', 'też', 'bu', 'şu', 'это', 'там',
+    ];
+
     private const REACTION_WORDS = [
         'verstehe', 'versteh', 'nicht', 'bitte', 'genauer', 'einfacher', 'ausführlicher', 'kürzer', 'erklären',
         'erkläre', 'nochmal', 'danke', 'vielen', 'meinst', 'beispiel', 'understand', 'please', 'explain', 'simpler',
@@ -891,7 +899,7 @@ final class RagService implements LoggerAwareInterface
         $this->lastWithdrawal = null;
         $this->lastAskedInstead = null;
         $this->startTimings();
-        $question = trim($question);
+        $question = $this->clarificationChoice($site, trim($question), $options);
         $options = $this->withKnowledgeLanguage($site, $this->withQuestionLanguage($site, $question, $options));
         if ($question === '') {
             return RagAnswer::noContext();
@@ -944,8 +952,12 @@ final class RagService implements LoggerAwareInterface
         // ("und der Preis?") searches for the right subject. Retrieval only —
         // $event->question (the user's actual wording) still drives the answer
         // prompt below and the analytics, so nothing user-visible changes.
+        // A follow-up on a new subject is searched on its own: the rewrite and
+        // the kept citations of the previous answer would pull it back to the
+        // old one (isTopicChange()). The answer still sees the conversation.
+        $searchConversation = $this->isTopicChange($site, $conversation, $event->question) ? Conversation::empty() : $conversation;
         $retrievalQuestion = $this->queryRewriter->rewrite(
-            $provider, $settings, $conversation, $event->question, $helperLlmOptions,
+            $provider, $settings, $searchConversation, $event->question, $helperLlmOptions,
             $this->resolveLanguageLabel($site, $options),
         );
         $this->mark('rewrite');
@@ -954,8 +966,8 @@ final class RagService implements LoggerAwareInterface
             $site,
             $this->withoutFilteredTerms($event->options, $retrievalQuestion),
             $this->withVectorQuery(
-                $this->withOwnWording($site, $this->withDocumentationQueries($site, $provider, self::withoutStripOption($event->options), $conversation->isEmpty() ? $event->question : $retrievalQuestion, $helperLlmOptions, $options), $conversation, $event->question, $retrievalQuestion),
-                $this->withoutFilteredTerms($event->options, $this->vectorQuestion($conversation, $event->question, $retrievalQuestion)),
+                $this->withOwnWording($site, $this->withDocumentationQueries($site, $provider, self::withoutStripOption($event->options), $searchConversation->isEmpty() ? $event->question : $retrievalQuestion, $helperLlmOptions, $options), $searchConversation, $event->question, $retrievalQuestion),
+                $this->withoutFilteredTerms($event->options, $this->vectorQuestion($searchConversation, $event->question, $retrievalQuestion)),
             ),
             $maxHits,
             $this->collapsesIdentical($settings),
@@ -964,7 +976,7 @@ final class RagService implements LoggerAwareInterface
         // Before the empty check: with fixed facts the model still sees a
         // context and answers — an off-topic question finds nothing in the
         // index, and "no context" would hand it the contact card.
-        $hits = $this->withPreviousCitations($site, $conversation, $hits, $maxHits, $options, $event->options);
+        $hits = $this->withPreviousCitations($site, $searchConversation, $hits, $maxHits, $options, $event->options);
         $hits = $this->withContextEntries($site, $event->question, $this->withFixedFacts($site, $event->question, $hits), $options);
         $this->mark('retrieval');
         $questionTopic = $this->topicFromQuestion($site, $event->question);
@@ -1123,7 +1135,7 @@ final class RagService implements LoggerAwareInterface
         $this->lastWithdrawal = null;
         $this->lastAskedInstead = null;
         $this->startTimings();
-        $question = trim($question);
+        $question = $this->clarificationChoice($site, trim($question), $options);
         $options = $this->withKnowledgeLanguage($site, $this->withQuestionLanguage($site, $question, $options));
         if ($question === '') {
             if ($chunk = $this->fallbackChunk($site, $options, $question, 'no_context', [])) {
@@ -1211,8 +1223,12 @@ final class RagService implements LoggerAwareInterface
         // Conversational rewrite for retrieval only (see ask()); the streamed
         // answer still uses $event->question so the user's wording + history
         // drive the reply.
+        // A follow-up on a new subject is searched on its own: the rewrite and
+        // the kept citations of the previous answer would pull it back to the
+        // old one (isTopicChange()). The answer still sees the conversation.
+        $searchConversation = $this->isTopicChange($site, $conversation, $event->question) ? Conversation::empty() : $conversation;
         $retrievalQuestion = $this->queryRewriter->rewrite(
-            $provider, $settings, $conversation, $event->question, $helperLlmOptions,
+            $provider, $settings, $searchConversation, $event->question, $helperLlmOptions,
             $this->resolveLanguageLabel($site, $options),
         );
         $this->mark('rewrite');
@@ -1223,14 +1239,14 @@ final class RagService implements LoggerAwareInterface
             $site,
             $this->withoutFilteredTerms($event->options, $retrievalQuestion),
             $this->withVectorQuery(
-                $this->withOwnWording($site, $this->withDocumentationQueries($site, $provider, self::withoutStripOption($event->options), $conversation->isEmpty() ? $event->question : $retrievalQuestion, $helperLlmOptions, $options), $conversation, $event->question, $retrievalQuestion),
-                $this->withoutFilteredTerms($event->options, $this->vectorQuestion($conversation, $event->question, $retrievalQuestion)),
+                $this->withOwnWording($site, $this->withDocumentationQueries($site, $provider, self::withoutStripOption($event->options), $searchConversation->isEmpty() ? $event->question : $retrievalQuestion, $helperLlmOptions, $options), $searchConversation, $event->question, $retrievalQuestion),
+                $this->withoutFilteredTerms($event->options, $this->vectorQuestion($searchConversation, $event->question, $retrievalQuestion)),
             ),
             $maxHits,
             $this->collapsesIdentical($settings),
             true,
         );
-        $hits = $this->withPreviousCitations($site, $conversation, $hits, $maxHits, $options, $event->options);
+        $hits = $this->withPreviousCitations($site, $searchConversation, $hits, $maxHits, $options, $event->options);
         $hits = $this->withContextEntries($site, $event->question, $this->withFixedFacts($site, $event->question, $hits), $options);
         $this->mark('retrieval');
         $questionTopic = $this->topicFromQuestion($site, $event->question);
@@ -1985,8 +2001,56 @@ final class RagService implements LoggerAwareInterface
     }
 
     /**
-     * Whether a follow-up brings a word of its own: five letters or more, not
-     * in the previous question and no word of a reaction ("verstehe ich
+     * Whether a follow-up starts a new subject (meilisearch.rag.followUpTopicChange).
+     *
+     * "wie kann ich die Lizenzen selbst überprüfen?" after a question on the
+     * pipe network calculation found nothing, as a new conversation it found
+     * "Details zu Programmlizenzen"; "Can you please let me know Heatload
+     * calculations" after a greeting answered with Raumbuch pages kept the
+     * Raumbuch pages in the context instead of the heat load pages (Gregor
+     * 30.11. P10, 01.12.2026 P6). A follow-up counts as a new subject when it
+     * has at least two words of five letters or more that neither the
+     * previous question nor the previous answer contains (whole words, no
+     * reaction words) and no word that refers back ("das", "dort", "it").
+     * "wie aktiviere ich die Wärmeleistung?" after an answer that named the
+     * Wärmeleistung stays a follow-up; so does "edit dach".
+     */
+    private function isTopicChange(Site $site, Conversation $conversation, string $question): bool
+    {
+        if ($conversation->isEmpty() || !(bool)$site->getSettings()->get('meilisearch.rag.followUpTopicChange', false)) {
+            return false;
+        }
+        $previous = null;
+        foreach (array_reverse($conversation->turns) as $turn) {
+            if ($turn instanceof Turn && !$turn->isClarification()) {
+                $previous = $turn;
+                break;
+            }
+        }
+        // Right after a question back the reply completes the question.
+        if ($previous === null || $conversation->lastTurnIsClarification()) {
+            return false;
+        }
+        $lower = mb_strtolower($question);
+        preg_match_all('/\p{L}+/u', $lower, $all);
+        if (array_intersect($all[0], self::REFERRING_WORDS) !== []) {
+            return false;
+        }
+        preg_match_all('/\p{L}+/u', mb_strtolower($previous->question . ' ' . $previous->answer), $known);
+        $known = array_flip($known[0]);
+        $own = 0;
+        foreach (array_unique($all[0]) as $word) {
+            if (mb_strlen($word) >= 5 && !isset($known[$word]) && !in_array($word, self::REACTION_WORDS, true)) {
+                $own++;
+            }
+        }
+
+        return $own >= 2;
+    }
+
+    /**
+     * Whether a follow-up brings a word of its own: four letters or more, not
+     * a word of the previous question and no word of a reaction ("verstehe ich
      * nicht", "bitte genauer", "bist du sicher?"). Those only refer back; searched as typed they
      * would add pages about nothing to the context.
      */
@@ -1999,9 +2063,15 @@ final class RagService implements LoggerAwareInterface
                 break;
             }
         }
-        preg_match_all('/\p{L}[\p{L}\p{N}-]{4,}/u', mb_strtolower($question), $words);
+        // Four letters are enough and the previous question is compared word
+        // by word: "edit dach" after "Wie baue ich Fenster in ein Schrägdach
+        // ein?" names the roof itself — "dach" inside "Schrägdach" made it a
+        // mere reaction, and the rewrite alone found nothing (Gregor 30.11.2026, P3).
+        preg_match_all('/\p{L}[\p{L}\p{N}-]*/u', $previous, $previousWords);
+        $previousWords = array_flip($previousWords[0]);
+        preg_match_all('/\p{L}[\p{L}\p{N}-]{3,}/u', mb_strtolower($question), $words);
         foreach ($words[0] as $word) {
-            if (!in_array($word, self::REACTION_WORDS, true) && !str_contains($previous, $word)) {
+            if (!in_array($word, self::REACTION_WORDS, true) && !isset($previousWords[$word])) {
                 return true;
             }
         }
@@ -2587,6 +2657,35 @@ final class RagService implements LoggerAwareInterface
         if ($this->timings !== []) {
             $this->logger?->info('RAG timings (ms since start): {timings}', ['timings' => json_encode($this->timings)]);
         }
+    }
+
+    /**
+     * A typed answer to the question back of the previous turn counts like
+     * its button: "revit" after "AutoCAD oder Revit?" becomes the original
+     * question with "(Revit)" appended, the value the button sends
+     * (ClarificationReply; LINEAR 30.11.2026). Aliases of the labels come from
+     * meilisearch.rag.clarification.aliases ("acad=AutoCAD,rvt=Revit").
+     *
+     * @param array<string,mixed> $options
+     */
+    private function clarificationChoice(Site $site, string $question, array $options): string
+    {
+        $conversation = $options['conversation'] ?? null;
+        if (!$conversation instanceof Conversation || !$conversation->lastTurnIsClarification()) {
+            return $question;
+        }
+        $last = $conversation->turns[array_key_last($conversation->turns)];
+        $choices = array_values(array_filter(
+            $last->suggestions,
+            static fn (array $s): bool => ($s['type'] ?? '') === 'clarify',
+        ));
+        $value = ClarificationReply::match(
+            $question,
+            $choices,
+            ClarificationReply::parseAliases((string)$site->getSettings()->get('meilisearch.rag.clarification.aliases', '')),
+        );
+
+        return $value ?? $question;
     }
 
     /**
@@ -3271,6 +3370,11 @@ final class RagService implements LoggerAwareInterface
                 $replies[strtolower($parts[0])][strtolower($parts[1])] = $parts[2];
             }
         }
+
+        // A tag the model appends to its last sentence ("… [pages-5360].[reply:thumb:de]")
+        // becomes a paragraph of its own: expanded in place, the sentence on
+        // the thumbs ran on in the last line of the answer (LINEAR 01.12.2026).
+        $text = (string)preg_replace('/(?<=\S)[ \t]*(' . trim(self::REPLY_PATTERN, '/i') . ')\s*$/i', "\n\n$1", $text);
 
         return (string)preg_replace_callback(self::REPLY_PATTERN, static function (array $m) use ($replies, $language): string {
             $byLanguage = $replies[strtolower($m[1])] ?? [];

@@ -169,6 +169,9 @@ final class AskCommand extends Command
                     $answer->citedIds,
                     $answer->status === 'clarify' ? Turn::KIND_CLARIFICATION : Turn::KIND_ANSWER,
                     CitationRenderer::citationsFor($answer->sources, $answer->citedIds),
+                    // The buttons of a question back, so a typed follow-up
+                    // ("revit") resolves against them like on the website.
+                    $answer->status === 'clarify' ? $answer->suggestions : [],
                 ), $maxTurns);
             }
             if ($input->getOption('json') && $index < count($questions) - 1) {

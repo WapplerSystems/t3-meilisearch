@@ -190,6 +190,7 @@ final class RagController extends ActionController
             $answer->sources,
             $escalation !== null,
             request: $psrRequest instanceof ServerRequestInterface ? $psrRequest : null,
+            guardNote: $this->ragService->lastWithdrawal() ?? $this->ragService->lastAskedInstead() ?? '',
         );
 
         // Persist answered turns and clarification turns alike: the reply to a

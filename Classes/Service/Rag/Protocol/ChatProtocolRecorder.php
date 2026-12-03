@@ -111,6 +111,7 @@ final class ChatProtocolRecorder implements LoggerAwareInterface
         int $clientUid = 0,
         string $clientTitle = '',
         ?ServerRequestInterface $request = null,
+        string $guardNote = '',
     ): void {
         if (!$this->isEnabled($site) || preg_match(Conversation::ID_PATTERN, $conversationId) !== 1) {
             return;
@@ -150,6 +151,7 @@ final class ChatProtocolRecorder implements LoggerAwareInterface
                 clientTitle: $clientTitle,
                 pageUrl: $request !== null ? $this->trafficOrigin->pageUrl($request) : '',
                 internal: $request !== null ? $this->trafficOrigin->internal($site, $request) : '',
+                guardNote: $guardNote,
             ));
         } catch (\Throwable $e) {
             // A protocol that cannot be written must never cost the visitor

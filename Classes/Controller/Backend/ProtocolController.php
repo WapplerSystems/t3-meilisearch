@@ -286,6 +286,7 @@ final class ProtocolController
                     $entry->feedbackReasons,
                 ),
                 'feedbackComment' => $entry->feedbackComment,
+                'guardNote' => $entry->guardNote,
                 'isProblem' => in_array($entry->status, ProtocolFilter::PROBLEM_STATUSES, true)
                     || ($entry->status === 'ok' && $entry->citedIds === []),
                 'sources' => $sources,

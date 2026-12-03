@@ -32,7 +32,34 @@ final class Conversation
     public function __construct(
         public readonly array $turns = [],
         public readonly string $id = '',
+        /**
+         * Questions of turns that fell out of the window of {@see withTurn()},
+         * oldest first, at most {@see EARLIER_QUESTIONS} of them. They never
+         * reach the model again, but what the visitor said about themselves
+         * still holds: "I am working on Revit" in the second round was
+         * forgotten by the sixth, and LINA asked "AutoCAD or Revit?" anyway
+         * (LINEAR 30.11.2026, R-PLAT-01). Listeners that derive such facts
+         * read {@see allQuestions()}.
+         *
+         * @var list<string>
+         */
+        public readonly array $earlierQuestions = [],
     ) {}
+
+    /** How many questions of dropped turns are kept, and how long each may be. */
+    public const EARLIER_QUESTIONS = 20;
+    private const EARLIER_QUESTION_LENGTH = 500;
+
+    /**
+     * Every question of this conversation, oldest first: the dropped ones,
+     * then those of the turns in the window.
+     *
+     * @return list<string>
+     */
+    public function allQuestions(): array
+    {
+        return array_merge($this->earlierQuestions, array_map(static fn (Turn $t): string => $t->question, $this->turns));
+    }
 
     /**
      * This conversation with an id, generating one if it has none yet.
@@ -42,7 +69,7 @@ final class Conversation
      */
     public function withId(): self
     {
-        return $this->id !== '' ? $this : new self($this->turns, bin2hex(random_bytes(16)));
+        return $this->id !== '' ? $this : new self($this->turns, bin2hex(random_bytes(16)), $this->earlierQuestions);
     }
 
     public static function empty(): self
@@ -64,10 +91,14 @@ final class Conversation
     {
         $turns = $this->turns;
         $turns[] = $turn;
+        $earlier = $this->earlierQuestions;
         if ($maxTurns > 0 && count($turns) > $maxTurns) {
+            foreach (array_slice($turns, 0, count($turns) - $maxTurns) as $dropped) {
+                $earlier[] = mb_substr($dropped->question, 0, self::EARLIER_QUESTION_LENGTH);
+            }
             $turns = array_slice($turns, -$maxTurns);
         }
-        return new self(array_values($turns), $this->id);
+        return new self(array_values($turns), $this->id, array_slice($earlier, -self::EARLIER_QUESTIONS));
     }
 
     /**
@@ -88,12 +119,13 @@ final class Conversation
     }
 
     /**
-     * @return array{id: string, turns: list<TurnArray>}
+     * @return array{id: string, earlierQuestions: list<string>, turns: list<TurnArray>}
      */
     public function toArray(): array
     {
         return [
             'id' => $this->id,
+            'earlierQuestions' => $this->earlierQuestions,
             'turns' => array_map(static fn (Turn $t) => [
                 'question' => $t->question,
                 'answer' => $t->answer,
@@ -169,6 +201,11 @@ final class Conversation
                 turnKey: preg_match('/^[0-9a-f]{32}$/', (string)($row['turnKey'] ?? '')) === 1 ? (string)$row['turnKey'] : '',
             );
         }
-        return new self($turns, $id);
+        // Absent in sessions written before 03.12.2026.
+        $earlier = array_values(array_slice(array_filter(
+            array_map(static fn ($q): string => is_string($q) ? mb_substr($q, 0, self::EARLIER_QUESTION_LENGTH) : '', (array)($data['earlierQuestions'] ?? [])),
+            static fn (string $q): bool => $q !== '',
+        ), -self::EARLIER_QUESTIONS));
+        return new self($turns, $id, $earlier);
     }
 }

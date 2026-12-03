@@ -2513,6 +2513,10 @@
                 <source>Reasons for "not helpful":</source>
                 <target>Gründe für „nicht hilfreich“:</target>
             </trans-unit>
+            <trans-unit id="be.protocol.guardNote" resname="be.protocol.guardNote">
+                <source>Answer guard:</source>
+                <target>Prüffilter:</target>
+            </trans-unit>
             <trans-unit id="be.protocol.feedbackComment" resname="be.protocol.feedbackComment">
                 <source>Visitor expected instead:</source>
                 <target>Erwartet hätte der Besucher:</target>

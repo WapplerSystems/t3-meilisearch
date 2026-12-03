@@ -1884,6 +1884,9 @@
             <trans-unit id="be.protocol.feedbackReasons" resname="be.protocol.feedbackReasons">
                 <source>Reasons for "not helpful":</source>
             </trans-unit>
+            <trans-unit id="be.protocol.guardNote" resname="be.protocol.guardNote">
+                <source>Answer guard:</source>
+            </trans-unit>
             <trans-unit id="be.protocol.feedbackComment" resname="be.protocol.feedbackComment">
                 <source>Visitor expected instead:</source>
             </trans-unit>

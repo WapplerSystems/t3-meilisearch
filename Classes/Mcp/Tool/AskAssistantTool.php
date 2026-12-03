@@ -141,6 +141,7 @@ final class AskAssistantTool implements McpToolInterface
             channel: ChatProtocolRecorder::CHANNEL_MCP,
             clientUid: $context->client->uid,
             clientTitle: $context->client->title,
+            guardNote: $this->ragService->lastWithdrawal() ?? $this->ragService->lastAskedInstead() ?? '',
         );
 
         $result = [
