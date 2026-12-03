@@ -73,7 +73,8 @@ final class PageSearchTerms
         $titleLower = mb_strtolower($title);
         $terms = [];
         foreach (preg_split('/\R|,/u', $answer) ?: [] as $line) {
-            $term = trim((string)preg_replace(['/^\s*(?:[-*•]|\d+[.)])\s*/u', '/^["\'`„“”]+|["\'`„“”.]+$/u'], '', trim($line)));
+            // Markdown emphasis ("**Unternehmensprofil**") is no part of a term.
+            $term = trim((string)preg_replace(['/\*+|_{2,}/u', '/^\s*(?:[-•]|\d+[.)])\s*/u', '/^["\'`„“”]+|["\'`„“”.]+$/u'], '', trim($line)));
             $key = mb_strtolower($term);
             if ($term === '' || mb_strlen($term) > 60 || $key === $titleLower || isset($terms[$key])) {
                 continue;
