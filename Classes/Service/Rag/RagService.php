@@ -2146,6 +2146,43 @@ final class RagService implements LoggerAwareInterface
     }
 
     /**
+     * The website lane: the best hit of every title search right behind the
+     * question's own best hit. A title written for a website question names
+     * the page ("Karriere"), and its first hit is that page; by rank fusion
+     * alone pages found by more of the searches — blog posts on a career fair
+     * — took the lane's three places and the career page was left out
+     * (04.12.2026).
+     *
+     * @param list<array<string,mixed>> $fused
+     * @param list<list<array<string,mixed>>> $lists question first, then the title searches
+     * @return list<array<string,mixed>>
+     */
+    private static function withTitleTops(array $fused, array $lists): array
+    {
+        if (count($lists) < 2 || $fused === []) {
+            return $fused;
+        }
+        $byId = [];
+        foreach ($fused as $hit) {
+            $byId[(string)($hit['id'] ?? '')] = $hit;
+        }
+        $order = [(string)($fused[0]['id'] ?? '')];
+        foreach (array_slice($lists, 1) as $list) {
+            $top = (string)(array_values($list)[0]['id'] ?? '');
+            if ($top !== '' && isset($byId[$top]) && !in_array($top, $order, true)) {
+                $order[] = $top;
+            }
+        }
+        foreach (array_keys($byId) as $id) {
+            if (!in_array($id, $order, true)) {
+                $order[] = $id;
+            }
+        }
+
+        return array_values(array_map(static fn (string $id): array => $byId[$id], $order));
+    }
+
+    /**
      * Reciprocal rank fusion of result lists, the first list winning ties
      * and supplying a document's data. The question's own best hit (first
      * list, rank 1) stays first: the documentation queries add documents the
@@ -2223,6 +2260,7 @@ final class RagService implements LoggerAwareInterface
         $laneRequests = [];
         $website = ($searchOptions['websiteQuestion'] ?? false) === true;
         unset($searchOptions['websiteQuestion']);
+        $websiteLanes = [];
         foreach ($lanes as $laneNo => [$filter, $count, $triggers]) {
             // "#website" as trigger: the lane searches only for a question the
             // title writer found to be about the company or its website. All
@@ -2233,6 +2271,7 @@ final class RagService implements LoggerAwareInterface
                 if (!$website) {
                     continue;
                 }
+                $websiteLanes[$laneNo] = true;
             } elseif ($triggers !== [] && !$this->touchesTriggers($askedAs, $triggers)) {
                 continue;
             }
@@ -2261,8 +2300,12 @@ final class RagService implements LoggerAwareInterface
                     $lists[] = array_map(static fn ($hit): array => (array)$hit, $results[$position]->hits);
                 }
             }
+            $fused = self::fuse($lists, self::hasOwnWording($searchOptions) && count($lists) === count($positions));
+            if (isset($websiteLanes[$laneNo])) {
+                $fused = self::withTitleTops($fused, $lists);
+            }
             $perLane[] = array_values(array_slice(
-                $this->limitPerParent($site, $this->collapseContext(self::fuse($lists, self::hasOwnWording($searchOptions) && count($lists) === count($positions)), $askedAs, $collapseIdentical, $collapseByTitle)),
+                $this->limitPerParent($site, $this->collapseContext($fused, $askedAs, $collapseIdentical, $collapseByTitle)),
                 0,
                 $lanes[$laneNo][1],
             ));
