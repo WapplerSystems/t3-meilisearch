@@ -1196,6 +1196,12 @@ settings:
     type: stringlist
     default: []
 
+  meilisearch.rag.fixedFirstAnswers:
+    label: 'RAG: fixed replies for the first message of a conversation only'
+    description: 'Same format as meilisearch.rag.fixedAnswers, but only tried when the message opens a conversation. For messages that name no subject ("52", "revit", "funktioniert nicht"): a question back instead of a search. Inside a conversation the same words are answers and go their normal way.'
+    type: stringlist
+    default: []
+
   meilisearch.rag.fixedFollowUpAnswers:
     label: 'RAG: fixed replies for follow-ups the previous turn explains'
     description: 'Same format as meilisearch.rag.fixedAnswers, but the pattern is matched against the previous question and answer, a line "---" and the new question (use (?s) to match across lines). Tried before meilisearch.rag.fixedAnswers, only in a conversation with an answer before. For follow-ups like "ich habe es bereits beantragt" whose subject only the turn before names.'

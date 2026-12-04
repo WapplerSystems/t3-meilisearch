@@ -3166,6 +3166,16 @@ final class RagService implements LoggerAwareInterface
                 $candidates[] = [(string)$entry, $followUp];
             }
         }
+        // Only for the first message: "52", "revit" or "funktioniert nicht"
+        // open no subject, and the search answered them with whatever it
+        // found or "nichts gefunden" (protocol 10–12/2026). In a conversation
+        // the same words answer a question ("52" is the postcode the
+        // consultant lookup asked for) and must not be caught.
+        if (($conversation === null || $conversation->isEmpty())) {
+            foreach ((array)$site->getSettings()->get('meilisearch.rag.fixedFirstAnswers', []) as $entry) {
+                $candidates[] = [(string)$entry, $question];
+            }
+        }
         foreach ((array)$site->getSettings()->get('meilisearch.rag.fixedAnswers', []) as $entry) {
             $candidates[] = [(string)$entry, $question];
         }
