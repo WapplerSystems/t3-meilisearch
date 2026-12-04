@@ -1911,6 +1911,9 @@ final class RagService implements LoggerAwareInterface
         if ($queries !== []) {
             $searchOptions['documentationQueries'] = $queries;
         }
+        if ($this->queryRewriter->lastWasWebsite()) {
+            $searchOptions['websiteQuestion'] = true;
+        }
         $this->mark('titles');
 
         return $searchOptions;
@@ -2218,8 +2221,19 @@ final class RagService implements LoggerAwareInterface
         // they cost one Meilisearch round trip each, up to sixteen per answer.
         $requests = [];
         $laneRequests = [];
+        $website = ($searchOptions['websiteQuestion'] ?? false) === true;
+        unset($searchOptions['websiteQuestion']);
         foreach ($lanes as $laneNo => [$filter, $count, $triggers]) {
-            if ($triggers !== [] && !$this->touchesTriggers($askedAs, $triggers)) {
+            // "#website" as trigger: the lane searches only for a question the
+            // title writer found to be about the company or its website. All
+            // pages share one lane otherwise, and among ten thousand help
+            // pages the career page never made its three places — "Wo finde
+            // ich eure Stellenanzeigen?" got "nichts gefunden" (04.12.2026).
+            if (in_array('#website', $triggers, true)) {
+                if (!$website) {
+                    continue;
+                }
+            } elseif ($triggers !== [] && !$this->touchesTriggers($askedAs, $triggers)) {
                 continue;
             }
             $laneOptions = $searchOptions;
