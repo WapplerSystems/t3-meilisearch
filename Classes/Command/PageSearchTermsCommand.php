@@ -60,7 +60,8 @@ final class PageSearchTermsCommand extends Command
             ->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Stop after this many proposals (0 = no limit).', '0')
             ->addOption('overwrite', null, InputOption::VALUE_NONE, 'Replace terms that are already stored (also an editor\'s).')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Print the proposals, store and queue nothing.')
-            ->addOption('no-queue', null, InputOption::VALUE_NONE, 'Store the terms but do not queue the pages for re-indexing.');
+            ->addOption('no-queue', null, InputOption::VALUE_NONE, 'Store the terms but do not queue the pages for re-indexing.')
+            ->addOption('clear-excluded', null, InputOption::VALUE_NONE, 'Empty the terms of pages in meilisearch.searchTerms.excludedPageTrees (after adding a tree there) and queue them; proposes nothing.');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -78,6 +79,28 @@ final class PageSearchTermsCommand extends Command
         $excluded = $this->excludedTrees($site);
         $proposed = 0;
         $changedPages = [];
+        if ($input->getOption('clear-excluded')) {
+            // A tree added to the exclusion keeps the terms it got before:
+            // blog posts on technical subjects got "IFC-Export Kurs,
+            // LOIN-Schulung …" and outranked the help (04.12.2026).
+            foreach ($pages as $pageUid) {
+                if ($excluded === [] || !$this->inTrees($pageUid, $excluded)) {
+                    continue;
+                }
+                foreach ($site->getLanguages() as $language) {
+                    $row = $this->searchTerms->row($pageUid, $language->getLanguageId());
+                    if ($row !== null && trim((string)($row[PageSearchTerms::COLUMN] ?? '')) !== '') {
+                        $io->writeln(sprintf('clear %d/%d', $pageUid, $language->getLanguageId()));
+                        if (!$dryRun) {
+                            $this->searchTerms->store((int)$row['uid'], '');
+                            $changedPages[$pageUid] = true;
+                        }
+                        $proposed++;
+                    }
+                }
+            }
+            $pages = [];
+        }
         foreach ($pages as $pageUid) {
             if ($excluded !== [] && $this->inTrees($pageUid, $excluded)) {
                 continue;
@@ -130,7 +153,7 @@ final class PageSearchTermsCommand extends Command
                 }
             }
         }
-        $io->success(sprintf('%d proposals%s, %d pages queued.', $proposed, $dryRun ? ' (dry run)' : '', $dryRun || $input->getOption('no-queue') ? 0 : count($changedPages)));
+        $io->success(sprintf('%d changes%s, %d pages queued.', $proposed, $dryRun ? ' (dry run)' : '', $dryRun || $input->getOption('no-queue') ? 0 : count($changedPages)));
 
         return Command::SUCCESS;
     }
