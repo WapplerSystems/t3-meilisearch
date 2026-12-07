@@ -103,6 +103,10 @@ services:
   WapplerSystems\Meilisearch\Service\SearchService:
     public: true
 
+  # Protocol work list: also for CLI scripts and site packages (LINEAR 07.12.2026).
+  WapplerSystems\Meilisearch\Service\Rag\Protocol\ProtocolWorklist:
+    public: true
+
   # USER cObject of the chat widget (setup.typoscript); a userFunc is fetched
   # from the container and needs a public service for its constructor injection.
   WapplerSystems\Meilisearch\Frontend\ChatWidgetRenderer:

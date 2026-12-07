@@ -432,6 +432,57 @@
             <trans-unit id="be.protocol.source" resname="be.protocol.source">
                 <source>Source (utm_source)</source>
             </trans-unit>
+            <trans-unit id="be.protocol.worklist" resname="be.protocol.worklist">
+                <source>Work list</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklistHint" resname="be.protocol.worklistHint">
+                <source>Only conversations worth reading in full, with their reasons (newest 1000 of the other filters)</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.problem" resname="be.protocol.worklist.problem">
+                <source>no answer / withdrawn</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.clarify" resname="be.protocol.worklist.clarify">
+                <source>asked back</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.cancelled" resname="be.protocol.worklist.cancelled">
+                <source>stopped by the visitor</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.aborted" resname="be.protocol.worklist.aborted">
+                <source>connection ended</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.empty" resname="be.protocol.worklist.empty">
+                <source>empty answer</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.long" resname="be.protocol.worklist.long">
+                <source>4+ turns</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.escalated" resname="be.protocol.worklist.escalated">
+                <source>contact card</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.rated_down" resname="be.protocol.worklist.rated_down">
+                <source>rated not helpful</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.fragment_start" resname="be.protocol.worklist.fragment_start">
+                <source>answer starts as a fragment</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.no_sentence_end" resname="be.protocol.worklist.no_sentence_end">
+                <source>answer without sentence end</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.repeated_answer" resname="be.protocol.worklist.repeated_answer">
+                <source>same answer twice</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.language_mismatch" resname="be.protocol.worklist.language_mismatch">
+                <source>answer in another language</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.platform_mismatch" resname="be.protocol.worklist.platform_mismatch">
+                <source>platform of the page ≠ answer</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.foreign_norm" resname="be.protocol.worklist.foreign_norm">
+                <source>page of another norm</source>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.knowledge_off_topic" resname="be.protocol.worklist.knowledge_off_topic">
+                <source>chatbot knowledge off the topic</source>
+            </trans-unit>
             <trans-unit id="be.protocol.page" resname="be.protocol.page">
                 <source>Page (path contains)</source>
             </trans-unit>

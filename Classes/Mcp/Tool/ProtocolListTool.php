@@ -9,11 +9,13 @@ use WapplerSystems\Meilisearch\Mcp\McpToolException;
 use WapplerSystems\Meilisearch\Mcp\McpToolInterface;
 use WapplerSystems\Meilisearch\Service\Rag\Protocol\ChatProtocolRepository;
 use WapplerSystems\Meilisearch\Service\Rag\Protocol\ProtocolFilter;
+use WapplerSystems\Meilisearch\Service\Rag\Protocol\ProtocolWorklist;
 
 final class ProtocolListTool implements McpToolInterface
 {
     public function __construct(
         private readonly ChatProtocolRepository $repository,
+        private readonly ProtocolWorklist $worklist,
     ) {}
 
     public function getName(): string
@@ -23,7 +25,7 @@ final class ProtocolListTool implements McpToolInterface
 
     public function getDescription(): string
     {
-        return 'Lists chat conversations of this site, newest first. Use it to find questions the assistant could not answer (onlyProblems) or where a visitor was offered human contact (onlyEscalated). Each conversation names its origin: channel "web" (visitor in the site chat) or "mcp" (asked through an MCP access, with the access title in "client"). Filter with channel to separate visitors from tests; traffic "visitor" leaves out internal traffic of the site owner (logged-in backend users, own network), "internal" shows only that, page filters by the path of the page the chat was opened on (substring), and source by the campaign the visitor arrived through (utm_source of the landing page, e.g. lis-supportmail).';
+        return 'Lists chat conversations of this site, newest first. Use it to find questions the assistant could not answer (onlyProblems) or where a visitor was offered human contact (onlyEscalated). Each conversation names its origin: channel "web" (visitor in the site chat) or "mcp" (asked through an MCP access, with the access title in "client"). Filter with channel to separate visitors from tests; traffic "visitor" leaves out internal traffic of the site owner (logged-in backend users, own network), "internal" shows only that, page filters by the path of the page the chat was opened on (substring), and source by the campaign the visitor arrived through (utm_source of the landing page, e.g. lis-supportmail). worklist: true returns only the conversations worth reading in full, each with its reasons ("worklist"): problem, clarify, cancelled, aborted, empty, long (4+ turns), escalated, rated_down, fragment_start (begins at step 2, with "Alternativ", lower case), no_sentence_end, repeated_answer, language_mismatch, plus reasons of the site (e.g. platform_mismatch, foreign_norm, knowledge_off_topic). The work list looks at the newest ' . \WapplerSystems\Meilisearch\Service\Rag\Protocol\ProtocolWorklist::MAX_CONVERSATIONS . ' conversations of the other filters.';
     }
 
     public function getInputSchema(): array
@@ -40,6 +42,7 @@ final class ProtocolListTool implements McpToolInterface
                 'status' => ['type' => 'string', 'enum' => \WapplerSystems\Meilisearch\Service\Rag\Protocol\ChatProtocolRecorder::STATUSES, 'description' => 'Only conversations with at least one turn of this status. cancelled: stopped by the visitor (stop button, Esc); aborted: the connection ended before the answer (page closed, network); failed: error.'],
                 'source' => ['type' => 'string', 'maxLength' => 64, 'description' => 'Only conversations that came through this campaign (utm_source, exact, e.g. lis-supportmail).'],
                 'page' => ['type' => 'string', 'maxLength' => 255, 'description' => 'Only conversations with a turn on a page whose path contains this (e.g. a test page).'],
+                'worklist' => ['type' => 'boolean', 'description' => 'Only conversations on the work list, with their reasons.'],
                 'days' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 365, 'default' => 30],
                 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 20],
                 'offset' => ['type' => 'integer', 'minimum' => 0, 'default' => 0],
@@ -142,8 +145,14 @@ final class ProtocolListTool implements McpToolInterface
             status: $status,
         );
 
-        $total = $this->repository->countConversations($filter);
-        $conversations = $this->repository->findConversations($filter, $limit, $offset);
+        if ($this->boolArgument($arguments, 'worklist')) {
+            $all = $this->worklist->conversations($filter);
+            $total = count($all);
+            $conversations = array_slice($all, $offset, $limit);
+        } else {
+            $total = $this->repository->countConversations($filter);
+            $conversations = $this->repository->findConversations($filter, $limit, $offset);
+        }
 
         $rows = [];
         foreach ($conversations as $conversation) {
@@ -162,7 +171,7 @@ final class ProtocolListTool implements McpToolInterface
                 'page' => $conversation['pageUrl'] ?? '',
                 'source' => $conversation['source'] ?? '',
                 'internal' => $conversation['internal'] ?? '',
-            ];
+            ] + (isset($conversation['worklist']) ? ['worklist' => $conversation['worklist']] : []);
         }
 
         return [

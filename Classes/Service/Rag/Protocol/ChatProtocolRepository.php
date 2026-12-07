@@ -110,6 +110,34 @@ final class ChatProtocolRepository
     }
 
     /**
+     * The turns of several conversations, oldest first, grouped by id.
+     *
+     * @param list<string> $conversationIds
+     * @return array<string, list<ProtocolEntry>>
+     */
+    public function findByConversations(array $conversationIds): array
+    {
+        $conversationIds = array_values(array_filter($conversationIds, static fn ($id): bool => is_string($id) && preg_match(Conversation::ID_PATTERN, $id) === 1));
+        $grouped = [];
+        foreach (array_chunk($conversationIds, 200) as $chunk) {
+            $qb = $this->connectionPool->getQueryBuilderForTable(ProtocolEntry::TABLE);
+            $qb->getRestrictions()->removeAll();
+            $rows = $qb->select('*')
+                ->from(ProtocolEntry::TABLE)
+                ->where($qb->expr()->in('conversation_id', $qb->createNamedParameter($chunk, Connection::PARAM_STR_ARRAY)))
+                ->orderBy('crdate', 'ASC')
+                ->addOrderBy('uid', 'ASC')
+                ->executeQuery()
+                ->fetchAllAssociative();
+            foreach ($rows as $row) {
+                $grouped[(string)$row['conversation_id']][] = ProtocolEntry::fromRow($row);
+            }
+        }
+
+        return $grouped;
+    }
+
+    /**
      * @return list<array{conversationId:string,siteIdentifier:string,languageId:int,firstQuestion:string,turns:int,startedAt:int,lastAt:int,escalated:bool,problems:int,ratedUp:int,ratedDown:int,channel:string,clientTitle:string,pageUrl:string,source:string,internal:string}>
      */
     public function findConversations(ProtocolFilter $filter, int $limit = 50, int $offset = 0): array

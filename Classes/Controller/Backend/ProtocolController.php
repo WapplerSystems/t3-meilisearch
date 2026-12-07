@@ -36,6 +36,7 @@ final class ProtocolController
 
     private string $pageFilter = '';
     private string $sourceFilter = '';
+    private bool $worklistFilter = false;
 
     private string $trafficFilter = '';
     private string $statusFilter = '';
@@ -47,6 +48,7 @@ final class ProtocolController
         private readonly SiteFinder $siteFinder,
         private readonly BackendContext $context,
         private readonly BackendUriBuilder $backendUriBuilder,
+        private readonly \WapplerSystems\Meilisearch\Service\Rag\Protocol\ProtocolWorklist $worklist,
     ) {}
 
     public function handle(ServerRequestInterface $request, string $action): ResponseInterface
@@ -109,6 +111,8 @@ final class ProtocolController
         $this->pageFilter = mb_substr(trim((string)($params['pageUrl'] ?? '')), 0, 255);
         $source = strtolower(trim((string)($params['source'] ?? '')));
         $this->sourceFilter = preg_match('/^[a-z0-9._-]{1,64}$/', $source) === 1 ? $source : '';
+        // Work list (LINEAR 01./04.12.2026): conversations worth reading in full, with reasons.
+        $this->worklistFilter = (string)($params['worklist'] ?? '') === '1';
         $this->trafficFilter = in_array($params['traffic'] ?? '', ['internal', 'visitor'], true) ? (string)$params['traffic'] : '';
         // Status filter (LINEAR 25.11.2026: "stopped by the visitor" apart from page change and error).
         $this->statusFilter = in_array($params['status'] ?? '', ChatProtocolRecorder::STATUSES, true) ? (string)$params['status'] : '';
@@ -167,13 +171,21 @@ final class ProtocolController
             status: $this->statusFilter,
         );
 
-        $total = $this->repository->countConversations($filter);
+        $worklistRows = $this->worklistFilter ? $this->worklist->conversations($filter) : null;
+        $total = $worklistRows !== null ? count($worklistRows) : $this->repository->countConversations($filter);
         $pages = max(1, (int)ceil($total / self::PER_PAGE));
         $page = min(max(1, $page), $pages);
         $offset = ($page - 1) * self::PER_PAGE;
 
         $rows = [];
-        foreach ($this->repository->findConversations($filter, self::PER_PAGE, $offset) as $row) {
+        $pageRows = $worklistRows !== null
+            ? array_slice($worklistRows, $offset, self::PER_PAGE)
+            : $this->repository->findConversations($filter, self::PER_PAGE, $offset);
+        foreach ($pageRows as $row) {
+            $row['worklistLabels'] = array_map(
+                fn (string $key): string => ($label = $this->context->label('be.protocol.worklist.' . $key)) === 'be.protocol.worklist.' . $key ? $key : $label,
+                (array)($row['worklist'] ?? []),
+            );
             $row['detailUrl'] = $this->listUrl(
                 $page,
                 $siteFilter,
@@ -215,6 +227,7 @@ final class ProtocolController
             'origin' => $origin,
             'pageFilter' => $this->pageFilter,
             'sourceFilter' => $this->sourceFilter,
+            'worklistFilter' => $this->worklistFilter,
             'trafficFilter' => $this->trafficFilter,
             'statusFilter' => $this->statusFilter,
             'statusOptions' => ChatProtocolRecorder::STATUSES,
@@ -444,6 +457,9 @@ final class ProtocolController
         }
         if ($this->trafficFilter !== '') {
             $extra['traffic'] = $this->trafficFilter;
+        }
+        if ($this->worklistFilter) {
+            $extra['worklist'] = '1';
         }
         if ($this->statusFilter !== '') {
             $extra['status'] = $this->statusFilter;

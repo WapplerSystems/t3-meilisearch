@@ -207,6 +207,10 @@
                             <input type="text" name="source" id="source" value="{sourceFilter}" class="form-control form-control-sm w-auto" placeholder="lis-supportmail" />
                         </div>
                         <div class="mb-2 form-check">
+                            <input type="checkbox" name="worklist" value="1" id="worklist" class="form-check-input" {f:if(condition: '{worklistFilter}', then: 'checked="checked"')} />
+                            <label class="form-check-label" for="worklist" title="{f:translate(key: 'LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.worklistHint')}"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.worklist"/></label>
+                        </div>
+                        <div class="mb-2 form-check">
                             <input type="checkbox" name="comment" value="1" id="comment" class="form-check-input" {f:if(condition: '{onlyWithComment}', then: 'checked="checked"')} />
                             <label class="form-check-label" for="comment"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.onlyWithComment"/></label>
                         </div>
@@ -236,7 +240,7 @@
                             <tr>
                                 <td><f:format.date format="d.m.Y H:i">{row.lastAt}</f:format.date></td>
                                 <td>{row.siteIdentifier}</td>
-                                <td><f:format.crop maxCharacters="120">{row.firstQuestion}</f:format.crop></td>
+                                <td><f:format.crop maxCharacters="120">{row.firstQuestion}</f:format.crop><f:if condition="{row.worklistLabels}"><br><f:for each="{row.worklistLabels}" as="worklistLabel"><span class="badge bg-warning text-dark me-1">{worklistLabel}</span></f:for></f:if></td>
                                 <td>{row.turns}</td>
                                 <td>
                                     <f:if condition="{row.channel} == 'mcp'">

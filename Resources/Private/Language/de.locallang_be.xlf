@@ -559,6 +559,74 @@
                 <source>Source (utm_source)</source>
                 <target>Quelle (utm_source)</target>
             </trans-unit>
+            <trans-unit id="be.protocol.worklist" resname="be.protocol.worklist">
+                <source>Work list</source>
+                <target>Arbeitsliste</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklistHint" resname="be.protocol.worklistHint">
+                <source>Only conversations worth reading in full, with their reasons (newest 1000 of the other filters)</source>
+                <target>Nur Gespräche, die man ganz lesen sollte, mit Grund (die neuesten 1000 der übrigen Filter)</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.problem" resname="be.protocol.worklist.problem">
+                <source>no answer / withdrawn</source>
+                <target>nicht beantwortet / zurückgezogen</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.clarify" resname="be.protocol.worklist.clarify">
+                <source>asked back</source>
+                <target>Rückfrage</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.cancelled" resname="be.protocol.worklist.cancelled">
+                <source>stopped by the visitor</source>
+                <target>vom Besucher gestoppt</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.aborted" resname="be.protocol.worklist.aborted">
+                <source>connection ended</source>
+                <target>Verbindung abgebrochen</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.empty" resname="be.protocol.worklist.empty">
+                <source>empty answer</source>
+                <target>leere Antwort</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.long" resname="be.protocol.worklist.long">
+                <source>4+ turns</source>
+                <target>ab 4 Runden</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.escalated" resname="be.protocol.worklist.escalated">
+                <source>contact card</source>
+                <target>Kontaktkarte</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.rated_down" resname="be.protocol.worklist.rated_down">
+                <source>rated not helpful</source>
+                <target>als nicht hilfreich bewertet</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.fragment_start" resname="be.protocol.worklist.fragment_start">
+                <source>answer starts as a fragment</source>
+                <target>Antwort beginnt als Bruchstück</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.no_sentence_end" resname="be.protocol.worklist.no_sentence_end">
+                <source>answer without sentence end</source>
+                <target>Antwort ohne Satzende</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.repeated_answer" resname="be.protocol.worklist.repeated_answer">
+                <source>same answer twice</source>
+                <target>zweimal dieselbe Antwort</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.language_mismatch" resname="be.protocol.worklist.language_mismatch">
+                <source>answer in another language</source>
+                <target>Antwort in anderer Sprache</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.platform_mismatch" resname="be.protocol.worklist.platform_mismatch">
+                <source>platform of the page ≠ answer</source>
+                <target>Plattform der Seite ≠ Antwort</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.foreign_norm" resname="be.protocol.worklist.foreign_norm">
+                <source>page of another norm</source>
+                <target>Seite einer fremden Norm</target>
+            </trans-unit>
+            <trans-unit id="be.protocol.worklist.knowledge_off_topic" resname="be.protocol.worklist.knowledge_off_topic">
+                <source>chatbot knowledge off the topic</source>
+                <target>Chatbot-Wissen am Thema vorbei</target>
+            </trans-unit>
             <trans-unit id="be.protocol.page" resname="be.protocol.page">
                 <source>Page (path contains)</source>
                 <target>Seite (Pfad enthält)</target>
