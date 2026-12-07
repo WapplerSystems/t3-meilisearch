@@ -23,7 +23,7 @@ final class ProtocolListTool implements McpToolInterface
 
     public function getDescription(): string
     {
-        return 'Lists chat conversations of this site, newest first. Use it to find questions the assistant could not answer (onlyProblems) or where a visitor was offered human contact (onlyEscalated). Each conversation names its origin: channel "web" (visitor in the site chat) or "mcp" (asked through an MCP access, with the access title in "client"). Filter with channel to separate visitors from tests; traffic "visitor" leaves out internal traffic of the site owner (logged-in backend users, own network), "internal" shows only that, and page filters by the path of the page the chat was opened on (substring).';
+        return 'Lists chat conversations of this site, newest first. Use it to find questions the assistant could not answer (onlyProblems) or where a visitor was offered human contact (onlyEscalated). Each conversation names its origin: channel "web" (visitor in the site chat) or "mcp" (asked through an MCP access, with the access title in "client"). Filter with channel to separate visitors from tests; traffic "visitor" leaves out internal traffic of the site owner (logged-in backend users, own network), "internal" shows only that, page filters by the path of the page the chat was opened on (substring), and source by the campaign the visitor arrived through (utm_source of the landing page, e.g. lis-supportmail).';
     }
 
     public function getInputSchema(): array
@@ -38,6 +38,7 @@ final class ProtocolListTool implements McpToolInterface
                 'client' => ['type' => 'string', 'maxLength' => 255, 'description' => 'Only conversations asked through the MCP access with this title (exact).'],
                 'traffic' => ['type' => 'string', 'enum' => ['visitor', 'internal'], 'description' => 'visitor: without internal traffic; internal: only backend users and the own network.'],
                 'status' => ['type' => 'string', 'enum' => \WapplerSystems\Meilisearch\Service\Rag\Protocol\ChatProtocolRecorder::STATUSES, 'description' => 'Only conversations with at least one turn of this status. cancelled: stopped by the visitor (stop button, Esc); aborted: the connection ended before the answer (page closed, network); failed: error.'],
+                'source' => ['type' => 'string', 'maxLength' => 64, 'description' => 'Only conversations that came through this campaign (utm_source, exact, e.g. lis-supportmail).'],
                 'page' => ['type' => 'string', 'maxLength' => 255, 'description' => 'Only conversations with a turn on a page whose path contains this (e.g. a test page).'],
                 'days' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 365, 'default' => 30],
                 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 20],
@@ -107,6 +108,14 @@ final class ProtocolListTool implements McpToolInterface
             }
             $status = $arguments['status'];
         }
+        $source = '';
+        if (array_key_exists('source', $arguments)) {
+            if (!is_string($arguments['source']) || preg_match('/^[A-Za-z0-9._-]{0,64}$/', trim($arguments['source'])) !== 1) {
+                throw new McpToolException('source must be a campaign name of at most 64 letters, digits, dots, dashes or underscores.');
+            }
+            $source = strtolower(trim($arguments['source']));
+        }
+
         $page = '';
         if (array_key_exists('page', $arguments)) {
             if (!is_string($arguments['page']) || mb_strlen($arguments['page']) > 255) {
@@ -128,6 +137,7 @@ final class ProtocolListTool implements McpToolInterface
             channel: $channel,
             clientUid: $clientUid,
             pageUrl: $page,
+            source: $source,
             traffic: $traffic,
             status: $status,
         );
@@ -150,6 +160,7 @@ final class ProtocolListTool implements McpToolInterface
                 'channel' => $conversation['channel'],
                 'client' => $conversation['clientTitle'],
                 'page' => $conversation['pageUrl'] ?? '',
+                'source' => $conversation['source'] ?? '',
                 'internal' => $conversation['internal'] ?? '',
             ];
         }

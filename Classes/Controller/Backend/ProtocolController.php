@@ -35,6 +35,7 @@ final class ProtocolController
     private const PER_PAGE = 50;
 
     private string $pageFilter = '';
+    private string $sourceFilter = '';
 
     private string $trafficFilter = '';
     private string $statusFilter = '';
@@ -106,6 +107,8 @@ final class ProtocolController
         }
         // Page and traffic filters (LINEAR 18.11.2026: test page, internal traffic).
         $this->pageFilter = mb_substr(trim((string)($params['pageUrl'] ?? '')), 0, 255);
+        $source = strtolower(trim((string)($params['source'] ?? '')));
+        $this->sourceFilter = preg_match('/^[a-z0-9._-]{1,64}$/', $source) === 1 ? $source : '';
         $this->trafficFilter = in_array($params['traffic'] ?? '', ['internal', 'visitor'], true) ? (string)$params['traffic'] : '';
         // Status filter (LINEAR 25.11.2026: "stopped by the visitor" apart from page change and error).
         $this->statusFilter = in_array($params['status'] ?? '', ChatProtocolRecorder::STATUSES, true) ? (string)$params['status'] : '';
@@ -159,6 +162,7 @@ final class ProtocolController
             channel: $originChannel,
             clientUid: $originClient,
             pageUrl: $this->pageFilter,
+            source: $this->sourceFilter,
             traffic: $this->trafficFilter,
             status: $this->statusFilter,
         );
@@ -210,6 +214,7 @@ final class ProtocolController
             'onlyWithComment' => $onlyWithComment,
             'origin' => $origin,
             'pageFilter' => $this->pageFilter,
+            'sourceFilter' => $this->sourceFilter,
             'trafficFilter' => $this->trafficFilter,
             'statusFilter' => $this->statusFilter,
             'statusOptions' => ChatProtocolRecorder::STATUSES,
@@ -279,6 +284,7 @@ final class ProtocolController
                 'channel' => $entry->channel,
                 'clientTitle' => $entry->clientTitle,
                 'pageUrl' => $entry->pageUrl,
+                'source' => $entry->source,
                 'internal' => $entry->internal,
                 'rating' => $entry->rating,
                 'feedbackReasons' => array_map(
@@ -432,6 +438,9 @@ final class ProtocolController
         }
         if ($this->pageFilter !== '') {
             $extra['pageUrl'] = $this->pageFilter;
+        }
+        if ($this->sourceFilter !== '') {
+            $extra['source'] = $this->sourceFilter;
         }
         if ($this->trafficFilter !== '') {
             $extra['traffic'] = $this->trafficFilter;

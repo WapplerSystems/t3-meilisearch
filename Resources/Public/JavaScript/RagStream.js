@@ -598,7 +598,10 @@
             // Our own turn key: the stop button can name the stream before
             // the server's `turn` frame arrives. Kept across retries.
             if (!turn.key) turn.key = newTurnKey();
-            const es = new EventSource(endpoint + '?q=' + encodeURIComponent(q) + '&turn=' + turn.key, { withCredentials: true });
+            let source = '';
+            try { source = window.sessionStorage.getItem('wsms-chat-source') || ''; } catch (_) { /* storage blocked */ }
+            const es = new EventSource(endpoint + '?q=' + encodeURIComponent(q) + '&turn=' + turn.key
+                + (source !== '' ? '&source=' + encodeURIComponent(source) : ''), { withCredentials: true });
             currentStream = es;
             let closeTimer = null;
             let acc = '';

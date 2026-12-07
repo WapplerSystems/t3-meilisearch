@@ -335,6 +335,12 @@ settings:
     type: string
     default: ''
 
+  meilisearch.rag.chatWidget.openParameter:
+    label: 'Chat widget: URL parameter that opens the chat'
+    description: 'A link with ?<parameter>=open opens the panel as soon as the page has loaded, on every page with the widget (e.g. links in support mails). The parameter is removed from the address bar afterwards. Empty: off.'
+    type: string
+    default: 'chat'
+
   meilisearch.rag.chatWidget.icon:
     label: 'Chat widget: icon'
     description: 'SVG or bitmap shown on the launcher and in the panel head, as EXT:… path or URL. It sits on the --wsms-chat-primary colour, so use a light variant. Empty: a neutral speech bubble.'

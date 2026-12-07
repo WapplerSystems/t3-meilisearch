@@ -45,6 +45,8 @@ final class ProtocolEntry
         public readonly string $clientTitle = '',
         /** Path of the page the chat was opened on, '' when unknown. */
         public readonly string $pageUrl = '',
+        /** Campaign the visitor arrived through (utm_source), '' for a direct visit. */
+        public readonly string $source = '',
         /** backend | network for internal traffic, '' for a visitor. */
         public readonly string $internal = '',
         /** Reason of a withdrawal or question back plus the start of the model's answer, see ext_tables.sql. */
@@ -76,6 +78,7 @@ final class ProtocolEntry
             clientUid: (int)($row['client_uid'] ?? 0),
             clientTitle: (string)($row['client_title'] ?? ''),
             pageUrl: (string)($row['page_url'] ?? ''),
+            source: (string)($row['source'] ?? ''),
             internal: (string)($row['internal'] ?? ''),
             guardNote: (string)($row['guard_note'] ?? ''),
         );
@@ -105,6 +108,7 @@ final class ProtocolEntry
             'client_uid' => max(0, $this->clientUid),
             'client_title' => mb_substr($this->clientTitle, 0, 255),
             'page_url' => mb_substr($this->pageUrl, 0, 255),
+            'source' => mb_substr($this->source, 0, 64),
             'internal' => mb_substr($this->internal, 0, 16),
             'guard_note' => mb_substr($this->guardNote, 0, 2000),
         ];

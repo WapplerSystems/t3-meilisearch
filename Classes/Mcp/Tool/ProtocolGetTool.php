@@ -89,6 +89,7 @@ final class ProtocolGetTool implements McpToolInterface
                 'channel' => $entry->channel,
                 'client' => $entry->clientTitle,
                 'page' => $entry->pageUrl,
+                'source' => $entry->source,
                 'internal' => $entry->internal,
                 'question' => $entry->question,
                 'answer' => $entry->answer,

@@ -42,6 +42,27 @@ final class TrafficOrigin
         return mb_substr((string)($parts['path'] ?? '/'), 0, 255);
     }
 
+    /**
+     * Campaign the visitor arrived through: the widget keeps utm_source of
+     * the landing page for the tab session and sends it with every question
+     * as "source" (LINEAR 04.12.2026: links in the support mails). Only
+     * letters, digits, dot, dash and underscore, lower-cased, 64 characters.
+     */
+    public function source(ServerRequestInterface $request): string
+    {
+        $value = $request->getQueryParams()['source'] ?? null;
+        if ($value === null) {
+            $body = $request->getParsedBody();
+            $value = is_array($body) ? ($body['source'] ?? null) : null;
+        }
+        if (!is_string($value)) {
+            return '';
+        }
+        $value = strtolower(trim($value));
+
+        return preg_match('/^[a-z0-9._-]{1,64}$/', $value) === 1 ? $value : '';
+    }
+
     public function internal(Site $site, ServerRequestInterface $request): string
     {
         try {

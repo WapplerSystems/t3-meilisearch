@@ -42,6 +42,8 @@ final class ProtocolFilter
         public readonly int $clientUid = 0,
         /** Only conversations with a turn on a page whose path contains this. */
         public readonly string $pageUrl = '',
+        /** Only conversations that came through this campaign (utm_source), '' = all. */
+        public readonly string $source = '',
         /** internal | visitor | '' (all): internal traffic of the site owner (see TrafficOrigin). */
         public readonly string $traffic = '',
         /** One of ChatProtocolRecorder::STATUSES: conversations with at least one turn of that status. */

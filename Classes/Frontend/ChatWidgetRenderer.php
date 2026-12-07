@@ -79,6 +79,7 @@ final class ChatWidgetRenderer
                 'text' => $this->text($site, $lang, 'teaserText'),
                 'delay' => max(0, (int)$site->getSettings()->get(self::PREFIX . 'teaserDelay', 4)),
             ],
+            'openParameter' => preg_replace('/[^A-Za-z0-9_-]/', '', (string)$site->getSettings()->get(self::PREFIX . 'openParameter', 'chat')),
             'expandable' => (bool)$site->getSettings()->get(self::PREFIX . 'expandable', true),
             'greeting' => [
                 'title' => $this->text($site, $lang, 'greetingTitle'),

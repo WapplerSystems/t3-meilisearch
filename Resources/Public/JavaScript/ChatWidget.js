@@ -47,6 +47,10 @@
     const KEY_OPEN = 'wsms-chat-open';
     const KEY_ACTIVE = 'wsms-chat-active';
     const KEY_PENDING = 'wsms-rag-pending';
+    // utm_source of the landing page, sent with every question so the
+    // protocol shows where the visitor came from (LINEAR 04.12.2026: links
+    // in the support mails). RagStream.js reads the same key.
+    const KEY_SOURCE = 'wsms-chat-source';
     // Below this width the panel is full screen: no expand, no teaser.
     const DESKTOP = '(min-width: 768px)';
 
@@ -495,9 +499,29 @@
         // panel covers the page the visitor just went to, so the launcher
         // only shows that a conversation is waiting. An answer still being
         // written is the exception: it is what the visitor is waiting for.
+        // Campaign and "open the chat" link (?<openParameter>=open): the
+        // source is kept for the tab session, the open parameter is removed
+        // from the address bar so a reload or a shared link does not reopen.
+        let openRequested = false;
+        try {
+            const url = new URL(window.location.href);
+            const source = (url.searchParams.get('utm_source') || '').toLowerCase();
+            if (/^[a-z0-9._-]{1,64}$/.test(source)) {
+                sset(KEY_SOURCE, source);
+            }
+            const openParam = (cfg.openParameter || '').toString();
+            if (openParam !== '' && url.searchParams.get(openParam) === 'open') {
+                openRequested = true;
+                url.searchParams.delete(openParam);
+                window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+            }
+        } catch (_) { /* old browser: no link features */ }
+
         const wasOpen = sget(KEY_OPEN) === '1';
         const waiting = !!sget(KEY_PENDING);
-        if (wasOpen && (desktop.matches || waiting)) {
+        if (openRequested) {
+            open(false);
+        } else if (wasOpen && (desktop.matches || waiting)) {
             open(true);
         } else {
             if (wasOpen) sset(KEY_OPEN, '');

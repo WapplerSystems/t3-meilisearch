@@ -429,6 +429,9 @@
             <trans-unit id="be.protocol.internal.network" resname="be.protocol.internal.network">
                 <source>Asked from an internal network (meilisearch.rag.protocol.internalNetworks)</source>
             </trans-unit>
+            <trans-unit id="be.protocol.source" resname="be.protocol.source">
+                <source>Source (utm_source)</source>
+            </trans-unit>
             <trans-unit id="be.protocol.page" resname="be.protocol.page">
                 <source>Page (path contains)</source>
             </trans-unit>

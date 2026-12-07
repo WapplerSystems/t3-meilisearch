@@ -110,7 +110,7 @@ final class ChatProtocolRepository
     }
 
     /**
-     * @return list<array{conversationId:string,siteIdentifier:string,languageId:int,firstQuestion:string,turns:int,startedAt:int,lastAt:int,escalated:bool,problems:int,ratedUp:int,ratedDown:int,channel:string,clientTitle:string,pageUrl:string,internal:string}>
+     * @return list<array{conversationId:string,siteIdentifier:string,languageId:int,firstQuestion:string,turns:int,startedAt:int,lastAt:int,escalated:bool,problems:int,ratedUp:int,ratedDown:int,channel:string,clientTitle:string,pageUrl:string,source:string,internal:string}>
      */
     public function findConversations(ProtocolFilter $filter, int $limit = 50, int $offset = 0): array
     {
@@ -154,6 +154,7 @@ final class ChatProtocolRepository
                 'channel' => (string)$row['channel'],
                 'clientTitle' => (string)$row['client_title'],
                 'pageUrl' => (string)($row['page_url'] ?? ''),
+                'source' => (string)($row['source'] ?? ''),
                 'internal' => (string)($row['internal'] ?? ''),
             ];
         }
@@ -240,6 +241,7 @@ final class ChatProtocolRepository
             'MAX(channel) AS channel',
             'MAX(client_title) AS client_title',
             'MAX(page_url) AS page_url',
+            'MAX(source) AS source',
             'MAX(internal) AS internal',
         );
 
@@ -309,6 +311,11 @@ final class ChatProtocolRepository
         if (trim($filter->pageUrl) !== '') {
             $pageParam = $qb->createNamedParameter('%' . $qb->escapeLikeWildcards(trim($filter->pageUrl)) . '%', Connection::PARAM_STR);
             $qb->andHaving('SUM(CASE WHEN page_url LIKE ' . $pageParam . ' THEN 1 ELSE 0 END) > 0');
+        }
+
+        if ($filter->source !== '') {
+            $sourceParam = $qb->createNamedParameter($filter->source, Connection::PARAM_STR);
+            $qb->andHaving('SUM(CASE WHEN source = ' . $sourceParam . ' THEN 1 ELSE 0 END) > 0');
         }
 
         // A conversation is internal as soon as one of its turns is.

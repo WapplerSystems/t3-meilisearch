@@ -150,6 +150,7 @@ final class ChatProtocolRecorder implements LoggerAwareInterface
                 clientUid: $clientUid,
                 clientTitle: $clientTitle,
                 pageUrl: $request !== null ? $this->trafficOrigin->pageUrl($request) : '',
+                source: $request !== null ? $this->trafficOrigin->source($request) : '',
                 internal: $request !== null ? $this->trafficOrigin->internal($site, $request) : '',
                 guardNote: $guardNote,
             ));

@@ -258,6 +258,10 @@ CREATE TABLE tx_wsmeilisearch_rag_protocol (
     -- Path of the page the chat was opened on (from the request's Referer,
     -- same host only, no query) — so turns from a test page can be filtered.
     page_url        VARCHAR(255) DEFAULT '' NOT NULL,
+    -- Campaign the visitor arrived through (utm_source of the page the chat
+    -- was opened on, kept for the tab session by the widget), e.g.
+    -- lis-supportmail; '' for a direct visit (LINEAR 04.12.2026).
+    source          VARCHAR(64) DEFAULT '' NOT NULL,
     -- Why the turn counts as internal traffic of the site owner, '' for a
     -- visitor: backend (a logged-in backend user) or network (a client IP
     -- in meilisearch.rag.protocol.internalNetworks).
