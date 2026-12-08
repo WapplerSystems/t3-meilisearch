@@ -3441,7 +3441,20 @@ final class RagService implements LoggerAwareInterface
         // A tag the model appends to its last sentence ("… [pages-5360].[reply:thumb:de]")
         // becomes a paragraph of its own: expanded in place, the sentence on
         // the thumbs ran on in the last line of the answer (LINEAR 01.12.2026).
-        $text = (string)preg_replace('/(?<=\S)[ \t]*(' . trim(self::REPLY_PATTERN, '/i') . ')\s*$/i', "\n\n$1", $text);
+        // The same inside the answer, and a sentence the tag cut off gets its
+        // full stop: "… über die Vorlage gesteuert [reply:autodesk-acad:de]"
+        // read "… gesteuert Ihre Frage betrifft vermutlich …" (Gregor 07.12.2026).
+        $tag = trim(self::REPLY_PATTERN, '/i');
+        $text = (string)preg_replace_callback('/([^\n]*?\S)[ \t]*(' . $tag . ')/i', static function (array $m): string {
+            $before = $m[1];
+            // Citations after the last word do not end the sentence ("gesteuert [pages-1]").
+            $words = rtrim((string)preg_replace('/(?:\s*\[[^\]\n]*\])+$/u', '', $before));
+            $ended = $words === '' || preg_match('/[.!?:…;)"“”»«]$/u', $words) === 1
+                || preg_match('/\[\s*reply\s*:[^\]]*\]$/i', $before) === 1;
+
+            return $before . ($ended ? '' : '.') . "\n\n" . $m[2];
+        }, $text);
+        $text = (string)preg_replace('/(' . $tag . ')[ \t]*(?=[^\s\[])/i', "$1\n\n", $text);
 
         return (string)preg_replace_callback(self::REPLY_PATTERN, static function (array $m) use ($replies, $language): string {
             $byLanguage = $replies[strtolower($m[1])] ?? [];
