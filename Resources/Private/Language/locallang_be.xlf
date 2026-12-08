@@ -2031,6 +2031,24 @@
             <trans-unit id="widget.empty" resname="widget.empty">
                 <source>No questions in this period.</source>
             </trans-unit>
+            <trans-unit id="be.changelog.heading" resname="be.changelog.heading">
+                <source>Changes to the chat</source>
+            </trans-unit>
+            <trans-unit id="be.changelog.link" resname="be.changelog.link">
+                <source>Changes to the chat (changelog)</source>
+            </trans-unit>
+            <trans-unit id="be.changelog.back" resname="be.changelog.back">
+                <source>Back to the protocol</source>
+            </trans-unit>
+            <trans-unit id="be.changelog.intro" resname="be.changelog.intro">
+                <source>What changed for the visitors and since when. A conversation before an entry ran without that change. Source: setting</source>
+            </trans-unit>
+            <trans-unit id="be.changelog.changed" resname="be.changelog.changed">
+                <source>updated</source>
+            </trans-unit>
+            <trans-unit id="be.changelog.none" resname="be.changelog.none">
+                <source>No site publishes a changelog. Set</source>
+            </trans-unit>
     </body>
     </file>
 </xliff>

@@ -1,0 +1,37 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+      data-namespace-typo3-fluid="true">
+
+<f:layout name="Module" />
+
+<f:section name="Content">
+    <h1><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.changelog.heading"/></h1>
+    <f:render partial="Backend/TabNav" arguments="{_all}" />
+
+    <a href="{protocolUrl}" class="btn btn-outline-secondary btn-sm mb-3"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.changelog.back"/></a>
+    <p class="text-muted"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.changelog.intro"/> <code>meilisearch.rag.changelog</code></p>
+
+    <f:if condition="{sites}">
+        <f:then>
+            <f:for each="{sites}" as="site">
+                <h2>{site.identifier} <small class="text-muted"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.changelog.changed"/> <f:format.date format="d.m.Y H:i">{site.changed}</f:format.date></small></h2>
+                <f:if condition="{site.intro}"><div class="mb-3"><f:format.raw>{site.intro}</f:format.raw></div></f:if>
+                <f:for each="{site.entries}" as="entry">
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <strong><f:format.date format="d.m.Y">{entry.date}</f:format.date><f:if condition="{entry.time}"> {entry.time}</f:if></strong>
+                            <f:if condition="{entry.title}"> – {entry.title}</f:if>
+                        </div>
+                        <div class="card-body">
+                            <f:comment>Built by Changelog::toHtml(): escaped first, only p/ul/li/strong/code/h4.</f:comment>
+                            <f:format.raw>{entry.html}</f:format.raw>
+                        </div>
+                    </div>
+                </f:for>
+            </f:for>
+        </f:then>
+        <f:else>
+            <div class="alert alert-info"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.changelog.none"/> <code>meilisearch.rag.changelog</code></div>
+        </f:else>
+    </f:if>
+</f:section>
+</html>

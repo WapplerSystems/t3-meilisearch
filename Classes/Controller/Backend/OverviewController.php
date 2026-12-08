@@ -66,7 +66,7 @@ final class OverviewController
             'ragtests', 'runRagTest', 'runAllRagTests', 'adoptActualAsExpected' =>
                 $this->ragTestController->handle($request, $action),
             'analytics' => $this->analyticsController->handle($request),
-            'protocol', 'protocolDownload' => $this->protocolController->handle($request, $action),
+            'protocol', 'protocolDownload', 'changelog' => $this->protocolController->handle($request, $action),
             'mcpTokens', 'mcpTokenCreate', 'mcpTokenToggle', 'mcpTokenRevoke' => $this->mcpTokenController->handle($request, $action),
             'dashboard' => $this->dashboardController->handle($request),
             default => $this->indexAction($request),

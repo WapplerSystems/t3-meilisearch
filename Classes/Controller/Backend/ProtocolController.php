@@ -49,6 +49,7 @@ final class ProtocolController
         private readonly BackendContext $context,
         private readonly BackendUriBuilder $backendUriBuilder,
         private readonly \WapplerSystems\Meilisearch\Service\Rag\Protocol\ProtocolWorklist $worklist,
+        private readonly \WapplerSystems\Meilisearch\Service\Rag\Changelog $changelog,
     ) {}
 
     public function handle(ServerRequestInterface $request, string $action): ResponseInterface
@@ -56,8 +57,57 @@ final class ProtocolController
         if ($action === 'protocolDownload') {
             return $this->downloadTranscript($request);
         }
+        if ($action === 'changelog') {
+            return $this->changelogView($request);
+        }
 
         return $this->listOrDetail($request);
+    }
+
+    /**
+     * The changelog of the chat per site (meilisearch.rag.changelog): what
+     * changed for the visitors and since when (LINEAR 08.12.2026).
+     */
+    private function changelogView(ServerRequestInterface $request): ResponseInterface
+    {
+        $moduleTemplate = $this->moduleTemplateFactory->create($request);
+        $sites = [];
+        foreach ($this->siteFinder->getAllSites() as $site) {
+            $data = $this->changelog->read($site);
+            if ($data === null) {
+                continue;
+            }
+            $entries = [];
+            foreach ($data['entries'] as $entry) {
+                $entries[] = $entry + ['html' => \WapplerSystems\Meilisearch\Service\Rag\Changelog::toHtml($entry['body'])];
+            }
+            $sites[] = [
+                'identifier' => $site->getIdentifier(),
+                'changed' => $data['changed'],
+                'intro' => \WapplerSystems\Meilisearch\Service\Rag\Changelog::toHtml($data['intro']),
+                'entries' => $entries,
+            ];
+        }
+        $moduleTemplate->assignMultiple([
+            'sites' => $sites,
+            ...$this->context->tabNavData(),
+            'protocolUrl' => $this->context->route('protocol'),
+            'active' => 'protocol',
+        ]);
+
+        return $moduleTemplate->renderResponse('Backend/Overview/Changelog');
+    }
+
+    /** Whether any site publishes a changelog (link above the protocol list). */
+    private function hasChangelog(): bool
+    {
+        foreach ($this->siteFinder->getAllSites() as $site) {
+            if ($this->changelog->file($site) !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function listOrDetail(ServerRequestInterface $request): ResponseInterface
@@ -239,6 +289,7 @@ final class ProtocolController
             'search' => $search,
             'conversationParam' => $conversationParam,
             'availableSites' => $availableSites,
+            'changelogUrl' => $this->hasChangelog() ? $this->context->route('changelog') : '',
             'protocolEnabledSites' => $protocolEnabledSites,
             ...$this->context->tabNavData(),
             'protocolUrl' => $this->context->route('protocol'),

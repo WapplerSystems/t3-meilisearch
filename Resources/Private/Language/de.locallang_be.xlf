@@ -2709,6 +2709,30 @@
                 <source>No questions in this period.</source>
                 <target>Keine Fragen in diesem Zeitraum.</target>
             </trans-unit>
+            <trans-unit id="be.changelog.heading" resname="be.changelog.heading">
+                <source>Changes to the chat</source>
+                <target>Änderungen am Chat</target>
+            </trans-unit>
+            <trans-unit id="be.changelog.link" resname="be.changelog.link">
+                <source>Changes to the chat (changelog)</source>
+                <target>Änderungen am Chat (Changelog)</target>
+            </trans-unit>
+            <trans-unit id="be.changelog.back" resname="be.changelog.back">
+                <source>Back to the protocol</source>
+                <target>Zurück zum Protokoll</target>
+            </trans-unit>
+            <trans-unit id="be.changelog.intro" resname="be.changelog.intro">
+                <source>What changed for the visitors and since when. A conversation before an entry ran without that change. Source: setting</source>
+                <target>Was sich für die Besucher geändert hat und seit wann. Ein Gespräch vor einem Eintrag lief noch ohne diese Änderung. Quelle: Einstellung</target>
+            </trans-unit>
+            <trans-unit id="be.changelog.changed" resname="be.changelog.changed">
+                <source>updated</source>
+                <target>aktualisiert</target>
+            </trans-unit>
+            <trans-unit id="be.changelog.none" resname="be.changelog.none">
+                <source>No site publishes a changelog. Set</source>
+                <target>Keine Site veröffentlicht einen Changelog. Einstellung</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

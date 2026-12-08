@@ -9,6 +9,9 @@
     <f:render partial="Backend/TabNav" arguments="{_all}" />
 
     <p class="text-muted"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.intro"/></p>
+    <f:if condition="{changelogUrl}">
+        <p><a href="{changelogUrl}" class="btn btn-outline-primary btn-sm"><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.changelog.link"/></a></p>
+    </f:if>
     <ul class="small text-muted">
         <li><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.settingEnable"/> <code>meilisearch.rag.protocol.enabled</code></li>
         <li><f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:be.protocol.settingRetention"/> <code>meilisearch.rag.protocol.retentionDays</code></li>

@@ -166,6 +166,12 @@ settings:
     type: bool
     default: false
 
+  meilisearch.rag.changelog:
+    label: 'RAG: changelog of the chat'
+    description: 'Markdown file with what changed for the visitors of the chat and since when, shown in the protocol module ("Changes to the chat") and returned by the MCP tool "changelog". "EXT:<extension>/…/file.md" (ships with the site package, goes live with the change) or "file:<name>" relative to config/sites/<site>/. Entries are headings "## YYYY-MM-DD HH:MM – title". Empty: no changelog.'
+    type: string
+    default: ''
+
   meilisearch.rag.protocol.internalNetworks:
     label: 'RAG protocol: internal networks'
     description: 'Client addresses whose chat turns the protocol marks as internal (with logged-in backend users) — the site owner''s own tests, kept apart from visitors in the protocol filter and the MCP protocol tools. IPv4/IPv6 addresses or CIDR ranges, e.g. 203.0.113.10 or 203.0.113.0/24.'
