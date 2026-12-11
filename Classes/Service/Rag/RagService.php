@@ -1047,7 +1047,7 @@ final class RagService implements LoggerAwareInterface
         }
 
         [$responseText, $outOfScope, $topic] = self::splitReplyTags($responseText);
-        $responseText = $this->expandFixedReplies($site, $responseText, $this->replyLanguage($site, $event->question, $options));
+        $responseText = $this->expandFixedReplies($site, $responseText, $this->replyLanguage($site, $event->question, $options), self::conversationOf($options));
         $topic = $this->knownTopic($site, $topic) ?: $questionTopic;
         $outOfScope = $outOfScope && !$this->namesSubject($site, $event->question);
         $citedIds = $outOfScope ? [] : $this->groundedCitations($site, $responseText, $hits);
@@ -1329,7 +1329,7 @@ final class RagService implements LoggerAwareInterface
         // the cached text as a single token chunk.
         if ($before->response !== null) {
             [$cachedText, $outOfScope, $topic] = self::splitReplyTags($before->response);
-            $cachedText = $this->expandFixedReplies($site, $cachedText, $this->replyLanguage($site, $event->question, $options));
+            $cachedText = $this->expandFixedReplies($site, $cachedText, $this->replyLanguage($site, $event->question, $options), self::conversationOf($options));
             $topic = $this->knownTopic($site, $topic) ?: $questionTopic;
             $outOfScope = $outOfScope && !$this->namesSubject($site, $event->question);
             $citedIds = $outOfScope ? [] : $this->groundedCitations($site, $cachedText, $hits);
@@ -1426,7 +1426,7 @@ final class RagService implements LoggerAwareInterface
                         continue;
                     }
                     $headDecided = true;
-                    $delta = $this->expandFixedReplies($site, self::splitReplyTags($head)[0], $this->replyLanguage($site, $event->question, $options));
+                    $delta = $this->expandFixedReplies($site, self::splitReplyTags($head)[0], $this->replyLanguage($site, $event->question, $options), self::conversationOf($options));
                 }
                 // The blank line the model puts after the marker would
                 // otherwise open the bubble.
@@ -1440,7 +1440,7 @@ final class RagService implements LoggerAwareInterface
                 yield RagStreamChunk::token($delta);
             }
             if (!$holdBack && !$headDecided && trim(self::splitReplyTags($head)[0]) !== '') {
-                yield RagStreamChunk::token($this->expandFixedReplies($site, self::splitReplyTags($head)[0], $this->replyLanguage($site, $event->question, $options)));
+                yield RagStreamChunk::token($this->expandFixedReplies($site, self::splitReplyTags($head)[0], $this->replyLanguage($site, $event->question, $options), self::conversationOf($options)));
             }
         } catch (LlmException $e) {
             $this->logger?->error('RAG streaming failed: {message}', [
@@ -1465,7 +1465,7 @@ final class RagService implements LoggerAwareInterface
             yield RagStreamChunk::status(RagStreamChunk::PHASE_CHECKING);
         }
         [$accumulated, $outOfScope, $topic] = self::splitReplyTags($accumulated);
-        $accumulated = $this->expandFixedReplies($site, $accumulated, $this->replyLanguage($site, $event->question, $options));
+        $accumulated = $this->expandFixedReplies($site, $accumulated, $this->replyLanguage($site, $event->question, $options), self::conversationOf($options));
         $topic = $this->knownTopic($site, $topic) ?: $questionTopic;
         $outOfScope = $outOfScope && !$this->namesSubject($site, $event->question);
         $citedIds = $outOfScope ? [] : $this->groundedCitations($site, $accumulated, $hits);
@@ -2804,7 +2804,7 @@ final class RagService implements LoggerAwareInterface
                 'question' => mb_substr($question, 0, 200),
             ]);
 
-            return [$this->expandFixedReplies($site, $replacement), []];
+            return [$this->expandFixedReplies($site, $replacement, '', self::conversationOf($options)), []];
         } catch (\Throwable $e) {
             $this->logger?->error('RAG answer guard failed: {message}', ['message' => $e->getMessage(), 'exception' => $e]);
 
@@ -3194,7 +3194,7 @@ final class RagService implements LoggerAwareInterface
             $this->fixedAnswerWithoutCard = trim($parts[1]) === '-';
 
             return new RagAnswer(
-                answer: $this->expandFixedReplies($site, '[reply:' . trim($parts[0]) . ':' . $this->languageCode($site, $options) . ']'),
+                answer: $this->expandFixedReplies($site, '[reply:' . trim($parts[0]) . ':' . $this->languageCode($site, $options) . ']', '', $conversation),
                 sources: [],
                 citedIds: [],
                 status: 'ok',
@@ -3425,7 +3425,7 @@ final class RagService implements LoggerAwareInterface
      * unknown key: the tag is dropped, never shown. $language (see
      * replyLanguage()) replaces the language the tag names.
      */
-    private function expandFixedReplies(Site $site, string $text, string $language = ''): string
+    private function expandFixedReplies(Site $site, string $text, string $language = '', ?Conversation $conversation = null): string
     {
         if (stripos($text, 'reply') === false) {
             return $text;
@@ -3437,6 +3437,10 @@ final class RagService implements LoggerAwareInterface
                 $replies[strtolower($parts[0])][strtolower($parts[1])] = $parts[2];
             }
         }
+        // The second "nothing found" of a conversation (Gregor 09.12.2026,
+        // R-SUP-11): the first one offers to ask again in other words, the
+        // later ones only point to the support card.
+        $again = isset($replies['no-answer-again']) && $conversation !== null && $this->hadNoAnswer($site, $conversation);
 
         // A tag the model appends to its last sentence ("… [pages-5360].[reply:thumb:de]")
         // becomes a paragraph of its own: expanded in place, the sentence on
@@ -3456,11 +3460,36 @@ final class RagService implements LoggerAwareInterface
         }, $text);
         $text = (string)preg_replace('/(' . $tag . ')[ \t]*(?=[^\s\[])/i', "$1\n\n", $text);
 
-        return (string)preg_replace_callback(self::REPLY_PATTERN, static function (array $m) use ($replies, $language): string {
-            $byLanguage = $replies[strtolower($m[1])] ?? [];
+        return (string)preg_replace_callback(self::REPLY_PATTERN, static function (array $m) use ($replies, $language, $again): string {
+            $key = strtolower($m[1]);
+            $byLanguage = $replies[$again && $key === 'no-answer' ? 'no-answer-again' : $key] ?? [];
             return $byLanguage[$language !== '' && isset($byLanguage[$language]) ? $language : strtolower($m[2])]
                 ?? $byLanguage['en'] ?? (reset($byLanguage) ?: '');
         }, $text);
+    }
+
+    /** The conversation of a request, if it has one. */
+    private static function conversationOf(array $options): ?Conversation
+    {
+        $conversation = $options['conversation'] ?? null;
+
+        return $conversation instanceof Conversation ? $conversation : null;
+    }
+
+    /** Whether an earlier answer of the conversation said it found nothing (meilisearch.rag.noAnswerPhrases). */
+    private function hadNoAnswer(Site $site, Conversation $conversation): bool
+    {
+        $phrases = array_filter(array_map(static fn ($p): string => mb_strtolower(trim((string)$p)), (array)$site->getSettings()->get('meilisearch.rag.noAnswerPhrases', [])));
+        foreach ($conversation->turns as $turn) {
+            $answer = mb_strtolower($turn->answer);
+            foreach ($phrases as $phrase) {
+                if (str_contains($answer, $phrase)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
