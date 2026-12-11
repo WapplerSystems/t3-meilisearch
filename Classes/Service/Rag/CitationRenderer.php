@@ -190,7 +190,10 @@ final class CitationRenderer
         if ($refs === []) {
             return '';
         }
-        usort($refs, static fn (array $a, array $b): int => $a['number'] <=> $b['number']);
+        // A clip that plays in the card (media field `video`) comes first, then
+        // in citation order: the short video of the cited page before the
+        // course that goes deeper (LINEAR 30.11.2026).
+        usort($refs, static fn (array $a, array $b): int => [($a['media']['video'] ?? '') === '' ? 1 : 0, $a['number']] <=> [($b['media']['video'] ?? '') === '' ? 1 : 0, $b['number']]);
         $refs = array_slice($refs, 0, self::MAX_MEDIA_CARDS);
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $first = $refs[0]['media'] ?? [];
@@ -229,6 +232,9 @@ final class CitationRenderer
         $media = $ref['media'] ?? [];
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $class = 'ws-meilisearch-rag-media__card' . ($primary ? ' ws-meilisearch-rag-media__card--primary' : '');
+        if (($media['video'] ?? '') !== '') {
+            return self::videoCard($ref, $primary, $class);
+        }
         $inner = '<span class="ws-meilisearch-rag-media__thumb" aria-hidden="true">'
             . (($media['image'] ?? '') !== '' ? '<img class="ws-meilisearch-rag-media__image" src="' . $e($media['image']) . '" alt="" loading="lazy">' : '')
             . '<span class="ws-meilisearch-rag-media__play"></span>'
@@ -245,6 +251,32 @@ final class CitationRenderer
         }
 
         return '<a class="' . $class . '" href="' . $e($ref['uri']) . '" target="_blank" rel="noopener">' . $inner . '</a>';
+    }
+
+    /**
+     * A card that plays its clip itself (media field `video`, a file the site
+     * serves): no link around it, the title and the call to action link to
+     * the page instead. Same markup as RagStream.js videoCard().
+     *
+     * @param array{number:int,uri:string,media:array<string,string>|null} $ref
+     */
+    private static function videoCard(array $ref, bool $primary, string $class): string
+    {
+        $media = $ref['media'] ?? [];
+        $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $link = static fn (string $html): string => $ref['uri'] === ''
+            ? $html
+            : '<a href="' . $e($ref['uri']) . '" target="_blank" rel="noopener">' . $html . '</a>';
+
+        return '<div class="' . $class . ' ws-meilisearch-rag-media__card--video">'
+            . '<video class="ws-meilisearch-rag-media__video" controls preload="metadata" playsinline src="' . $e($media['video'] ?? '') . '"></video>'
+            . '<span class="ws-meilisearch-rag-media__body">'
+            . '<span class="ws-meilisearch-rag-media__title"><span class="ws-meilisearch-rag-media__number">' . $ref['number'] . '</span>' . $link($e($media['title'] ?? '')) . '</span>'
+            . (($media['context'] ?? '') !== '' ? '<span class="ws-meilisearch-rag-media__context">' . $e($media['context']) . '</span>' : '')
+            . ($primary && ($media['cta'] ?? '') !== '' && $ref['uri'] !== ''
+                ? '<span class="ws-meilisearch-rag-media__foot"><a class="ws-meilisearch-rag-media__cta" href="' . $e($ref['uri']) . '" target="_blank" rel="noopener">' . $e($media['cta']) . '</a></span>'
+                : '')
+            . '</span></div>';
     }
 
     /**

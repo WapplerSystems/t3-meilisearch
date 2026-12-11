@@ -797,3 +797,18 @@
     width: 16px;
     height: 16px;
 }
+
+/* KB short video: the player fills the card width like the preview image. */
+.ws-meilisearch-chat .ws-meilisearch-rag-media__video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    background: #000;
+}
+.ws-meilisearch-chat .ws-meilisearch-rag-media__card--video .ws-meilisearch-rag-media__title a {
+    color: var(--wsms-chat-text);
+}
+.ws-meilisearch-chat .ws-meilisearch-rag-media__card--video .ws-meilisearch-rag-media__cta {
+    color: var(--wsms-chat-accent);
+}

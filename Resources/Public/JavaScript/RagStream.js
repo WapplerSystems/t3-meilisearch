@@ -1020,8 +1020,12 @@
     // sits in a white-space: pre-wrap element).
     function mediaBlock(refs) {
         if (!refs.length) { return ''; }
-        refs = refs.slice().sort(function (a, b) { return a.number - b.number; })
-            .slice(0, MAX_MEDIA_CARDS);
+        // A clip that plays in the card comes first (mirrors CitationRenderer).
+        refs = refs.slice().sort(function (a, b) {
+            const va = a.media && a.media.video ? 0 : 1;
+            const vb = b.media && b.media.video ? 0 : 1;
+            return va !== vb ? va - vb : a.number - b.number;
+        }).slice(0, MAX_MEDIA_CARDS);
         const first = refs[0].media || {};
         let html = '<div class="ws-meilisearch-rag-media">';
         if (first.heading) { html += '<p class="ws-meilisearch-rag-media__heading">' + escapeText(first.heading) + '</p>'; }
@@ -1039,9 +1043,29 @@
         return html + '</div>';
     }
 
+    // A card that plays its clip itself (media.video): no link around it, the
+    // title and the call to action link to the page (mirrors
+    // CitationRenderer::videoCard()).
+    function videoCard(ref, primary, cls) {
+        const m = ref.media || {};
+        const link = function (html) {
+            return ref.uri === '' ? html : '<a href="' + escapeAttr(ref.uri) + '" target="_blank" rel="noopener">' + html + '</a>';
+        };
+        return '<div class="' + cls + ' ws-meilisearch-rag-media__card--video">'
+            + '<video class="ws-meilisearch-rag-media__video" controls preload="metadata" playsinline src="' + escapeAttr(m.video) + '"></video>'
+            + '<span class="ws-meilisearch-rag-media__body">'
+            + '<span class="ws-meilisearch-rag-media__title"><span class="ws-meilisearch-rag-media__number">' + ref.number + '</span>' + link(escapeText(m.title || '')) + '</span>'
+            + (m.context ? '<span class="ws-meilisearch-rag-media__context">' + escapeText(m.context) + '</span>' : '')
+            + (primary && m.cta && ref.uri !== ''
+                ? '<span class="ws-meilisearch-rag-media__foot"><a class="ws-meilisearch-rag-media__cta" href="' + escapeAttr(ref.uri) + '" target="_blank" rel="noopener">' + escapeText(m.cta) + '</a></span>'
+                : '')
+            + '</span></div>';
+    }
+
     function mediaCard(ref, primary) {
         const m = ref.media || {};
         const cls = 'ws-meilisearch-rag-media__card' + (primary ? ' ws-meilisearch-rag-media__card--primary' : '');
+        if (m.video) { return videoCard(ref, primary, cls); }
         const inner = '<span class="ws-meilisearch-rag-media__thumb" aria-hidden="true">'
             + (m.image ? '<img class="ws-meilisearch-rag-media__image" src="' + escapeAttr(m.image) + '" alt="" loading="lazy">' : '')
             + '<span class="ws-meilisearch-rag-media__play"></span>'

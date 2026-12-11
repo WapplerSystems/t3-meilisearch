@@ -118,8 +118,11 @@ final class RagCitationLabelsEvent
      *   intro      a sentence above the card when it is the first one shown
      *   heading    the heading of the block
      *   more       the line above the further cards
+     *   video      URL of a video file the card plays itself (<video>, no
+     *              link around it); such cards come before the others
      *
-     * The first card is the best-ranked cited media document; at most three
+     * The first card is the first-cited media document (a playable video
+     * first); at most three
      * are shown. Unknown keys are ignored, missing ones render as nothing.
      *
      * @param array<string,string> $media
@@ -130,7 +133,7 @@ final class RagCitationLabelsEvent
             return;
         }
         $clean = [];
-        foreach (['title', 'context', 'meta', 'start', 'image', 'url', 'cta', 'access', 'intro', 'heading', 'more'] as $key) {
+        foreach (['title', 'context', 'meta', 'start', 'image', 'url', 'cta', 'access', 'intro', 'heading', 'more', 'video'] as $key) {
             $value = trim((string)($media[$key] ?? ''));
             if ($value !== '') {
                 $clean[$key] = $value;
