@@ -108,4 +108,90 @@ final class LanguageDetector implements LoggerAwareInterface
             return '';
         }
     }
+
+    /**
+     * Below this many characters a single page is not judged on its own —
+     * a cover or a drawing page with a few labels would come out as any
+     * language. It takes the language of the page before it instead.
+     */
+    private const MIN_SEGMENT_CHARS = 300;
+
+    /**
+     * Language per segment (page of a PDF, or a slice of a long text) for
+     * documents written in more than one language, e.g. a manual whose
+     * first half is German and second half English (INTEWA's PROFI pump
+     * manuals, 13.12.2026). One detection over the whole text gave "en",
+     * so INA never used the German half for German questions.
+     *
+     * A language counts for the document when at least two segments and a
+     * fifth of the judged segments are in it. Only then is the document
+     * multilingual and every segment keeps its own language; a monolingual
+     * document keeps one language for all segments, so an odd page (a
+     * table of foreign product names, say) does not flip on its own.
+     *
+     * @param list<string> $segments
+     * @return array{document: string, languages: list<string>, segments: list<string>}
+     *         document: the whole-text detection as detect() returns it;
+     *         languages: the languages of the document, most segments first
+     *         ([] when unknown); segments: one code per segment ('' = unknown)
+     */
+    public function detectSegments(Site $site, array $segments): array
+    {
+        $document = $this->detect($site, implode("\n", $segments));
+        $own = [];
+        $counts = [];
+        foreach ($segments as $i => $text) {
+            $code = \mb_strlen(\trim($text)) >= self::MIN_SEGMENT_CHARS ? $this->detect($site, $text) : '';
+            $own[$i] = $code;
+            if ($code !== '') {
+                $counts[$code] = ($counts[$code] ?? 0) + 1;
+            }
+        }
+        $judged = \array_sum($counts);
+        \arsort($counts);
+        $languages = [];
+        foreach ($counts as $code => $n) {
+            if ($n >= 2 && $n >= 0.2 * $judged) {
+                $languages[] = (string)$code;
+            }
+        }
+        if (\count($languages) < 2) {
+            return [
+                'document' => $document,
+                'languages' => $document !== '' ? [$document] : [],
+                'segments' => \array_fill(0, \count($segments), $document),
+            ];
+        }
+        // Multilingual: each segment keeps its language; a short page or a
+        // stray language takes the one of the page before (the halves of a
+        // manual run in blocks), the first pages that of the document.
+        $result = [];
+        $current = \in_array($document, $languages, true) ? $document : $languages[0];
+        foreach ($own as $i => $code) {
+            if (\in_array($code, $languages, true)) {
+                $current = $code;
+            }
+            $result[$i] = $current;
+        }
+
+        return ['document' => $document, 'languages' => $languages, 'segments' => \array_values($result)];
+    }
+
+    /**
+     * Languages of a long text without page breaks (the whole extracted
+     * body of a file): it is cut into slices of about a page and judged
+     * like the pages of detectSegments().
+     *
+     * @return list<string>
+     */
+    public function detectLanguages(Site $site, string $text, int $sliceChars = 2000): array
+    {
+        $slices = [];
+        $length = \mb_strlen($text);
+        for ($offset = 0; $offset < $length; $offset += $sliceChars) {
+            $slices[] = \mb_substr($text, $offset, $sliceChars);
+        }
+
+        return $this->detectSegments($site, $slices)['languages'];
+    }
 }

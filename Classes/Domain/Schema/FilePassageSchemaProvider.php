@@ -190,9 +190,14 @@ final class FilePassageSchemaProvider implements SchemaProviderInterface, PreRei
         $title = $this->files->titleFor($file);
         $accessGroups = $this->files->accessGroupsFor($file);
         $languages = array_values(array_map(static fn ($l): int => $l->getLanguageId(), $site->getLanguages()));
-        // One detection for the whole file: a single page is too short for a
-        // reliable guess, and bilingual manuals would flip from page to page.
-        $contentLanguage = $this->languageDetector->detect($site, $result->text);
+        // Language per page only for documents written in more than one
+        // language (a manual with a German and an English half); otherwise
+        // one language for all pages, so a single odd page does not flip.
+        // See LanguageDetector::detectSegments().
+        $pageLanguages = array_combine(
+            array_keys($result->pages),
+            $this->languageDetector->detectSegments($site, array_values($result->pages))['segments'],
+        );
         $boost = $this->boostCalculator->compositeFor($site, self::TYPE, null);
         $paged = count($result->pages) > 1;
 
@@ -209,7 +214,7 @@ final class FilePassageSchemaProvider implements SchemaProviderInterface, PreRei
                     'uid' => $uid,
                     'pid' => 0,
                     'language' => $languages,
-                    'contentLanguage' => $contentLanguage,
+                    'contentLanguage' => $pageLanguages[$index] ?? '',
                     'title' => $title,
                     'content' => $text,
                     // #page=N opens the built-in PDF viewers of Chrome,

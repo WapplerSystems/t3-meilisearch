@@ -447,9 +447,24 @@ final class FileSchemaProvider implements SchemaProviderInterface, PreReindexCle
             // Detected content language (ISO 639-1). A file gets indexed
             // under every site-language overlay with identical body bytes,
             // so the only signal of "what language is this PDF actually
-            // written in?" is the extracted text itself.
-            'contentLanguage' => $this->languageDetector->detect($site, $bodytext),
+            // written in?" is the extracted text itself. A file in several
+            // languages (a manual with a German and an English half) carries
+            // all of them as a list, so it is found in each; Meilisearch
+            // matches `contentLanguage = "de"` against any list element.
+            'contentLanguage' => self::languageValue($this->languageDetector->detect($site, $bodytext), $this->languageDetector->detectLanguages($site, $bodytext)),
         ];
+    }
+
+    /**
+     * One code for a monolingual file (the common case, unchanged), the
+     * list of its languages for a multilingual one.
+     *
+     * @param list<string> $languages
+     * @return string|list<string>
+     */
+    private static function languageValue(string $document, array $languages): string|array
+    {
+        return count($languages) > 1 ? $languages : $document;
     }
 
     /**
