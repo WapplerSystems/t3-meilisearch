@@ -118,7 +118,7 @@ final class QueryRewriter implements LoggerAwareInterface
                 ['role' => 'system', 'content' => self::KEYWORD_PROMPT . $pin],
                 ['role' => 'user', 'content' => $question . "\n\nSearch query:"],
             ];
-            return $this->callProvider($provider, $messages, $baseLlmOptions, $question);
+            return self::keepIdentifiers($question, $this->callProvider($provider, $messages, $baseLlmOptions, $question), $settings);
         }
 
         $historyTurns = max(1, (int)$settings->get('meilisearch.rag.rewriteHistoryTurns', 3));
@@ -134,7 +134,55 @@ final class QueryRewriter implements LoggerAwareInterface
         // Short + deterministic: our temperature/maxTokens win over the
         // RAG answer settings; the provider connection bits (model, apiKey,
         // url, timeout) come from the caller's options.
-        return $this->callProvider($provider, $messages, $baseLlmOptions, $question);
+        return self::keepIdentifiers($question, $this->callProvider($provider, $messages, $baseLlmOptions, $question), $settings);
+    }
+
+    /**
+     * Puts back what names the device: a product name of the site
+     * (meilisearch.rag.clarify.productTerms) or a model designation (a token
+     * with a digit and a letter, hyphen or slash: "14-60", "AL-GW300",
+     * "DN100") that the question has and the rewrite dropped.
+     *
+     * The prompt tells the model to drop a product name that is not what is
+     * asked about, and the model reads the part as the subject: "Wie entlüfte
+     * ich die Pumpe der PROFI 14-60?" became "Pumpe entlüften", which found the
+     * venting pages of every other manual and none of the PROFI 14-60 one —
+     * "Wie entlüfte ich die PROFI 14-60?" found page 11 of it first (INTEWA,
+     * 14.12.2026). Which manual applies is decided by exactly these tokens.
+     */
+    public static function keepIdentifiers(string $question, string $rewritten, object $settings): string
+    {
+        if ($rewritten === $question) {
+            return $rewritten;
+        }
+        $have = mb_strtolower($rewritten);
+        $missing = [];
+        $terms = $settings->get('meilisearch.rag.clarify.productTerms', []);
+        foreach (is_array($terms) ? $terms : [] as $term) {
+            $term = trim((string)$term);
+            if ($term === '' || str_contains($have, mb_strtolower($term))) {
+                continue;
+            }
+            if (preg_match('/(?<![\p{L}\d])' . preg_quote($term, '/') . '(?![\p{L}\d])/iu', $question, $m, PREG_OFFSET_CAPTURE) === 1) {
+                $missing[$m[0][1]] = $m[0][0];
+            }
+        }
+        preg_match_all('/[^\s?!,;:"„“”()\[\]]+/u', $question, $tokens, PREG_OFFSET_CAPTURE);
+        foreach ($tokens[0] as [$token, $offset]) {
+            $token = rtrim($token, '.');
+            if (preg_match('/\d/', $token) !== 1 || preg_match('/[\p{L}\/-]/u', $token) !== 1
+                || preg_match('/^\d+([.,]\d+)?(m²|m2|m³|m3|l|mm|cm|m|kg|kw|w|bar|h|%)$/iu', $token) === 1
+                || str_contains($have, mb_strtolower($token))) {
+                continue;
+            }
+            $missing[$offset] = $token;
+        }
+        if ($missing === []) {
+            return $rewritten;
+        }
+        ksort($missing);
+
+        return $rewritten . ' ' . implode(' ', array_unique(array_values($missing)));
     }
 
     /**
