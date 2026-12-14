@@ -646,6 +646,14 @@ final class SearchService implements LoggerAwareInterface
             $params['matchingStrategy'] = $strategy;
         }
 
+        // Callers that add documents on their own terms (a listener filling the
+        // context from another language) need a floor: without one a search
+        // always returns its top hits, relevant or not.
+        if (isset($options['rankingScoreThreshold']) && is_numeric($options['rankingScoreThreshold'])) {
+            $params['rankingScoreThreshold'] = max(0.0, min(1.0, (float)$options['rankingScoreThreshold']));
+            $params['showRankingScore'] = true;
+        }
+
         $sort = [];
         foreach ($this->normalizeSort($options['sort'] ?? null) as [$field, $direction]) {
             $sort[] = $field . ':' . $direction;
