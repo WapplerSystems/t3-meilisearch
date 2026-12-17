@@ -89,6 +89,12 @@ final class SearchAnalyticsLogger implements LoggerAwareInterface
             }
         }
 
+        // a failed search is no zero-result query: it would put every query of an outage on the "nothing found"
+        // list; failures are counted for monitoring instead (UsageCounter::SEARCH_FAILED)
+        if ($event->result->failed) {
+            return;
+        }
+
         $source = (string)($event->options['__analyticsSource'] ?? 'search');
         $hybrid = (bool)($event->options['hybrid'] ?? false);
 

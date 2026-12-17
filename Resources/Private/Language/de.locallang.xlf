@@ -23,6 +23,10 @@
                 <source>Remove filter</source>
                 <target>Filter entfernen</target>
             </trans-unit>
+            <trans-unit id="search.results.failed">
+                <source>The search is not available at the moment. Please try again later.</source>
+                <target>Die Suche ist im Moment nicht verfügbar. Bitte versuchen Sie es später noch einmal.</target>
+            </trans-unit>
             <trans-unit id="search.results.empty">
                 <source>No matches for "%s".</source>
                 <target>Keine Treffer für „%s".</target>

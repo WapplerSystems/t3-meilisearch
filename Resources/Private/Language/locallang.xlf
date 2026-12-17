@@ -21,6 +21,9 @@
             <trans-unit id="search.results.empty">
                 <source>No matches for "%s".</source>
             </trans-unit>
+            <trans-unit id="search.results.failed">
+                <source>The search is not available at the moment. Please try again later.</source>
+            </trans-unit>
             <trans-unit id="search.results.count">
                 <source>%d results for "%s"</source>
             </trans-unit>

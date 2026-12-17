@@ -189,6 +189,12 @@
             </main>
         </div>
     </f:then>
+    <f:else if="{result.failed}">
+        <f:comment>The engine did not answer: saying "no matches" would send the visitor away believing the site has nothing.</f:comment>
+        <div class="alert alert-warning ws-meilisearch-failed" role="alert">
+            <f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang.xlf:search.results.failed"/>
+        </div>
+    </f:else>
     <f:else>
         <div class="alert alert-info ws-meilisearch-empty" role="status">
             <f:translate key="LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang.xlf:search.results.empty"

@@ -12,6 +12,7 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 use WapplerSystems\Meilisearch\Configuration\SearchConfigurationProvider;
 use WapplerSystems\Meilisearch\Event\AfterSearchEvent;
 use WapplerSystems\Meilisearch\Event\BeforeSearchEvent;
+use WapplerSystems\Meilisearch\Service\Rag\Statistics\UsageCounter;
 
 /**
  * Frontend-facing search wrapper.
@@ -46,6 +47,7 @@ final class SearchService implements LoggerAwareInterface
         private readonly SearchConfigurationProvider $configProvider,
         private readonly QueryRecoveryService $queryRecovery,
         private readonly QueryVectorProvider $queryVectors,
+        private readonly UsageCounter $usageCounter,
     ) {}
 
     /**
@@ -111,9 +113,9 @@ final class SearchService implements LoggerAwareInterface
         $this->eventDispatcher->dispatch($before);
 
         if ($this->engineFactory->createClientForSite($site) === null) {
-            $empty = SearchResult::empty();
-            $this->eventDispatcher->dispatch(new AfterSearchEvent($before->query, $before->options, $empty, $site));
-            return $empty;
+            $failed = SearchResult::failed();
+            $this->eventDispatcher->dispatch(new AfterSearchEvent($before->query, $before->options, $failed, $site));
+            return $failed;
         }
 
         $page = max(1, (int)($before->options['page'] ?? 1));
@@ -136,7 +138,10 @@ final class SearchService implements LoggerAwareInterface
                 'message' => $e->getMessage(),
                 'exception' => $e,
             ]);
-            $result = SearchResult::empty();
+            // Not "no results": that hid a broken index for weeks (filter on an attribute the index did not have).
+            // The page says the search is unavailable, and monitoring counts it.
+            $result = SearchResult::failed();
+            $this->usageCounter->increment($site->getIdentifier(), UsageCounter::SEARCH_FAILED);
         }
 
         // Hand the recovery outcome to the analytics listener: a row saying

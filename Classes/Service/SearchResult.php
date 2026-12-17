@@ -32,11 +32,19 @@ final class SearchResult
         public readonly string $effectiveQuery = '',
         public readonly string $originalQuery = '',
         public readonly string $recovery = '',
+        // the engine could not be asked (unreachable, rejected the query): "no results" would be a lie, the
+        // template says the search is unavailable instead
+        public readonly bool $failed = false,
     ) {}
 
     public static function empty(): self
     {
         return new self();
+    }
+
+    public static function failed(): self
+    {
+        return new self(failed: true);
     }
 
     /**
@@ -63,6 +71,7 @@ final class SearchResult
             effectiveQuery: $effectiveQuery,
             originalQuery: $originalQuery,
             recovery: $recovery,
+            failed: $this->failed,
         );
     }
 
@@ -92,6 +101,7 @@ final class SearchResult
             effectiveQuery: $this->effectiveQuery,
             originalQuery: $this->originalQuery,
             recovery: $this->recovery,
+            failed: $this->failed,
         );
     }
 

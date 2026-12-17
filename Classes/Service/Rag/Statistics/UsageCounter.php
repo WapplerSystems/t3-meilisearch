@@ -20,6 +20,8 @@ final class UsageCounter
     public const ACCEPTED = 'accepted';
     public const WITHDRAWN = 'withdrawn';
     public const REFUSED_PREFIX = 'refused.';
+    /** a visitor search the engine did not answer (SearchService), reported to Zabbix by GetMeilisearchHealth */
+    public const SEARCH_FAILED = 'search.failed';
 
     private const CACHE = 'ws_meilisearch_ratelimit';
     private const LIFETIME = 259200;

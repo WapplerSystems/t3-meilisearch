@@ -7,6 +7,7 @@ use Meilisearch\Contracts\TasksQuery;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use WapplerSystems\Meilisearch\Service\IndexSettingsApplier;
+use WapplerSystems\Meilisearch\Service\Rag\Statistics\UsageCounter;
 use WapplerSystems\Meilisearch\Service\SearchEngineFactory;
 use WapplerSystems\ZabbixClient\Attribute\MonitoringOperation;
 use WapplerSystems\ZabbixClient\Operation\IOperation;
@@ -27,6 +28,9 @@ use WapplerSystems\ZabbixClient\OperationResult;
  * deployment repairs it (ApplyMissingIndexSettings), so a value above 0
  * means that failed — run ws_meilisearch:apply-settings. engine_outdated is
  * 1 when the engine is older than the recommended version.
+ * search_failed_2h counts visitor searches the engine did not answer in the
+ * current and the previous clock hour (the page then says the search is
+ * unavailable); it is counted even when the engine is down.
  *
  * Registered in Configuration/Services.php only when zabbix_client is
  * installed.
@@ -38,6 +42,7 @@ final class GetMeilisearchHealth implements IOperation
         private readonly SiteFinder $siteFinder,
         private readonly SearchEngineFactory $engineFactory,
         private readonly IndexSettingsApplier $settingsApplier,
+        private readonly UsageCounter $usageCounter,
     ) {}
 
     public function execute(array $parameter = []): OperationResult
@@ -61,6 +66,7 @@ final class GetMeilisearchHealth implements IOperation
             'engine_outdated' => -1,
             'error' => '',
         ];
+        $result['search_failed_2h'] = (int)($this->usageCounter->sumSince($site->getIdentifier(), time() - 3600)[UsageCounter::SEARCH_FAILED] ?? 0);
         $client = $this->engineFactory->createClientForSite($site);
         if ($client === null) {
             $result['error'] = 'client could not be created';
