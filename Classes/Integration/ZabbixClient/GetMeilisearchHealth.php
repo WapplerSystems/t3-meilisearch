@@ -6,6 +6,7 @@ namespace WapplerSystems\Meilisearch\Integration\ZabbixClient;
 use Meilisearch\Contracts\TasksQuery;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
+use WapplerSystems\Meilisearch\Service\IndexSettingsApplier;
 use WapplerSystems\Meilisearch\Service\SearchEngineFactory;
 use WapplerSystems\ZabbixClient\Attribute\MonitoringOperation;
 use WapplerSystems\ZabbixClient\Operation\IOperation;
@@ -20,6 +21,12 @@ use WapplerSystems\ZabbixClient\OperationResult;
  * healthy is 0 when the engine does not answer; the other figures are -1 then.
  * tasks_failed_24h counts failed tasks of the site's index finished in the
  * last 24 hours — the total keeps growing until someone deletes old tasks.
+ * filterable_missing counts filterable attributes the code needs but the
+ * index lacks (names in filterable_missing_names): above 0 every search
+ * filtering on one fails and the search page shows "no results". The
+ * deployment repairs it (ApplyMissingIndexSettings), so a value above 0
+ * means that failed — run ws_meilisearch:apply-settings. engine_outdated is
+ * 1 when the engine is older than the recommended version.
  *
  * Registered in Configuration/Services.php only when zabbix_client is
  * installed.
@@ -30,6 +37,7 @@ final class GetMeilisearchHealth implements IOperation
     public function __construct(
         private readonly SiteFinder $siteFinder,
         private readonly SearchEngineFactory $engineFactory,
+        private readonly IndexSettingsApplier $settingsApplier,
     ) {}
 
     public function execute(array $parameter = []): OperationResult
@@ -47,6 +55,10 @@ final class GetMeilisearchHealth implements IOperation
             'tasks_enqueued' => -1,
             'tasks_processing' => -1,
             'tasks_failed_24h' => -1,
+            'filterable_missing' => -1,
+            'filterable_missing_names' => '',
+            'engine_version' => '',
+            'engine_outdated' => -1,
             'error' => '',
         ];
         $client = $this->engineFactory->createClientForSite($site);
@@ -67,6 +79,13 @@ final class GetMeilisearchHealth implements IOperation
             $result['tasks_processing'] = $count((new TasksQuery())->setStatuses(['processing']));
             $result['tasks_failed_24h'] = $count((new TasksQuery())->setStatuses(['failed'])
                 ->setAfterFinishedAt(new \DateTimeImmutable('-24 hours')));
+            $missing = $this->settingsApplier->missingFilterable($site, $client);
+            $result['filterable_missing'] = count($missing);
+            $result['filterable_missing_names'] = implode(',', $missing);
+            $result['engine_version'] = $this->settingsApplier->engineVersion($client);
+            $result['engine_outdated'] = $result['engine_version'] === ''
+                ? -1
+                : (version_compare($result['engine_version'], IndexSettingsApplier::MIN_ENGINE_VERSION_RECOMMENDED, '<') ? 1 : 0);
         } catch (\Throwable $e) {
             $result['error'] = mb_substr($e->getMessage(), 0, 250);
         }

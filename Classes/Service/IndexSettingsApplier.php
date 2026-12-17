@@ -30,6 +30,9 @@ final class IndexSettingsApplier implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
+    /** Oldest engine with every feature the extension uses (README); older ones work with reduced settings. */
+    public const MIN_ENGINE_VERSION_RECOMMENDED = '1.12.0';
+
     /** Settings keys newer than some supported engines: key path => first engine version that accepts it. */
     private const MIN_ENGINE_VERSION = [
         'typoTolerance.disableOnNumbers' => '1.12.0',
@@ -146,7 +149,19 @@ final class IndexSettingsApplier implements LoggerAwareInterface
         return $payload;
     }
 
-    private function engineVersion(Client $client): string
+    /**
+     * Filterable attributes the schema needs but the site's index lacks. Throws when the engine cannot be asked.
+     *
+     * @return list<string>
+     */
+    public function missingFilterable(Site $site, Client $client): array
+    {
+        $actual = $client->index($this->engineFactory->getIndexName($site))->getFilterableAttributes();
+        return array_values(array_diff($this->expectedFilterable($site), $actual));
+    }
+
+    /** pkgVersion of the engine, '' when it cannot be read. */
+    public function engineVersion(Client $client): string
     {
         $key = spl_object_id($client);
         if (!isset($this->engineVersions[$key])) {

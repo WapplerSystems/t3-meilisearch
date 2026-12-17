@@ -97,6 +97,14 @@ final class DoctorCommand extends Command
                 (string)($health['status'] ?? '?'),
                 (string)($version['pkgVersion'] ?? '?'),
             ));
+            $pkgVersion = (string)($version['pkgVersion'] ?? '');
+            if ($pkgVersion !== '' && version_compare($pkgVersion, IndexSettingsApplier::MIN_ENGINE_VERSION_RECOMMENDED, '<')) {
+                $this->warn($io, sprintf(
+                    'Meilisearch %s is older than %s — settings it does not know (disableOnNumbers, …) are skipped',
+                    $pkgVersion,
+                    IndexSettingsApplier::MIN_ENGINE_VERSION_RECOMMENDED,
+                ));
+            }
         } catch (\Throwable $e) {
             $this->fail($io, 'Meilisearch unreachable: ' . $e->getMessage());
             return $hardFailures + 1;
@@ -131,10 +139,9 @@ final class DoctorCommand extends Command
         // since then (accessGroups, …) is missing on older indexes. Meilisearch then rejects every such search and
         // the page shows "no results" — while documents, counts and reachability all look fine.
         try {
-            $actual = $client->index($indexName)->getFilterableAttributes();
-            $missing = array_values(array_diff($this->settingsApplier->expectedFilterable($site), $actual));
+            $missing = $this->settingsApplier->missingFilterable($site, $client);
             if ($missing === []) {
-                $this->ok($io, sprintf('Filterable attributes complete (%d)', count($actual)));
+                $this->ok($io, 'Filterable attributes complete');
             } else {
                 $this->fail($io, sprintf(
                     'Index lacks filterable attributes %s — filtered searches fail with "no results". Run: ws_meilisearch:apply-settings --site=%s',
