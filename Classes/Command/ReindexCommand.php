@@ -53,6 +53,18 @@ final class ReindexCommand extends Command
                 $io->warning('  → not configured for Meilisearch (skip)');
                 continue;
             }
+            $settingsError = $this->indexer->settingsError($site);
+            if ($settingsError !== null) {
+                // Loud: without the settings the filterable attributes may be missing, and every search that
+                // filters on one fails ("no results") while the documents look fine.
+                $io->error(sprintf(
+                    'Index settings were not applied: %s — searches filtering on new fields will fail. '
+                    . 'Fix the setting, then run ws_meilisearch:apply-settings --site=%s.',
+                    $settingsError,
+                    $site->getIdentifier(),
+                ));
+                $failed++;
+            }
             // Progress every 1000 documents: a full run takes hours and
             // "silent for two hours" is indistinguishable from "wedged in
             // a 429 retry loop", which is exactly how the last stalled

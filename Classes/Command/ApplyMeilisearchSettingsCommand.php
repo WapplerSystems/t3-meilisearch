@@ -10,9 +10,8 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
-use WapplerSystems\Meilisearch\Configuration\SearchConfigurationProvider;
+use WapplerSystems\Meilisearch\Service\IndexSettingsApplier;
 use WapplerSystems\Meilisearch\Service\SearchEngineFactory;
 
 /**
@@ -27,9 +26,11 @@ use WapplerSystems\Meilisearch\Service\SearchEngineFactory;
  * in settings.yaml — the engine picks up the new settings without a
  * full reindex.
  *
- * SEAL handles searchableAttributes / filterableAttributes /
- * sortableAttributes from SchemaProvider field flags; this command
- * deliberately does not touch them to avoid fighting the adapter.
+ * Also pushes searchableAttributes / filterableAttributes /
+ * sortableAttributes from the SEAL schema: SEAL only sets them when it
+ * creates an index, so a field added later is not filterable until this
+ * runs (or the index is rebuilt). Keys the engine is too old for are
+ * left out (IndexSettingsApplier::payload()).
  */
 #[AsCommand(
     name: 'ws_meilisearch:apply-settings',
@@ -40,7 +41,7 @@ final class ApplyMeilisearchSettingsCommand extends Command
     public function __construct(
         private readonly SiteFinder $siteFinder,
         private readonly SearchEngineFactory $engineFactory,
-        private readonly SearchConfigurationProvider $configProvider,
+        private readonly IndexSettingsApplier $settingsApplier,
     ) {
         parent::__construct();
     }
@@ -77,8 +78,7 @@ final class ApplyMeilisearchSettingsCommand extends Command
                 continue;
             }
             $indexUid = $this->engineFactory->getIndexName($site);
-            $payload  = $this->configProvider->indexSettings($site)->toMeilisearchPayload();
-            $payload  = $this->mergeSchemaAttributes($payload, $site, $indexUid);
+            $payload  = $this->settingsApplier->payload($site, $indexUid, $client);
             $wait     = !$noWaitFlag && (bool)$site->getSettings()->get('meilisearch.sync.waitForTasks', true);
 
             $io->section(sprintf('%s → %s', $site->getIdentifier(), $indexUid));
@@ -111,7 +111,10 @@ final class ApplyMeilisearchSettingsCommand extends Command
                 $task = $client->index($indexUid)->updateSettings($payload);
                 $taskUid = (int)($task['taskUid'] ?? 0);
                 if ($wait && $taskUid > 0) {
-                    $client->index($indexUid)->waitForTask($taskUid);
+                    $done = $client->index($indexUid)->waitForTask($taskUid);
+                    if (($done['status'] ?? '') === 'failed') {
+                        throw new \RuntimeException((string)($done['error']['message'] ?? 'settings task failed'), 1797600002);
+                    }
                     $io->writeln(sprintf('  applied (task #%d) — done', $taskUid));
                 } else {
                     $io->writeln(sprintf('  applied (task #%d) — queued', $taskUid));
@@ -128,38 +131,5 @@ final class ApplyMeilisearchSettingsCommand extends Command
             return Command::SUCCESS;
         }
         return $hadError ? Command::FAILURE : Command::SUCCESS;
-    }
-
-    /**
-     * SEAL pushes searchable/filterable/sortable attributes only on initial
-     * createIndex(). For existing indexes a new field added to baseFields()
-     * (e.g. `boost`) never reaches Meilisearch unless we re-push them — so
-     * derive them from the SEAL schema here and merge into the payload.
-     *
-     * Distinct + facet fields fold into filterable, mirroring how
-     * MeilisearchSchemaManager::createIndex() composes the list.
-     *
-     * @param array<string, mixed> $payload
-     * @return array<string, mixed>
-     */
-    private function mergeSchemaAttributes(array $payload, Site $site, string $indexUid): array
-    {
-        $schema = $this->engineFactory->getSchemaForSite($site);
-        $index = $schema->indexes[$indexUid] ?? null;
-        if ($index === null) {
-            return $payload;
-        }
-
-        $filterable = array_values(array_unique(array_merge(
-            $index->filterableFields,
-            $index->distinctFields,
-            $index->facetFields,
-        )));
-
-        $payload['searchableAttributes'] = $index->searchableFields;
-        $payload['filterableAttributes'] = $filterable;
-        $payload['sortableAttributes']   = $index->sortableFields;
-
-        return $payload;
     }
 }

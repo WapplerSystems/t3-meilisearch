@@ -1351,7 +1351,7 @@ settings:
 
   meilisearch.defaults.typoTolerance.disableOnNumbers:
     label: 'Typo tolerance: disable on numeric tokens'
-    description: 'When true, Meilisearch never fuzzy-matches tokens that are pure digits — useful for version numbers / SKUs / part numbers where "24" and "14" must be distinguishable. Requires Meilisearch v1.12 or later; ignored on older engines.'
+    description: 'When true, Meilisearch never fuzzy-matches tokens that are pure digits — useful for version numbers / SKUs / part numbers where "24" and "14" must be distinguishable. Requires Meilisearch v1.12 or later; on older engines it is not applied (warning in the log).'
     type: bool
     default: false
 

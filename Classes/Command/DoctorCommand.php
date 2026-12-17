@@ -13,6 +13,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use WapplerSystems\Meilisearch\Service\EmbedderConfigurator;
+use WapplerSystems\Meilisearch\Service\IndexSettingsApplier;
 use WapplerSystems\Meilisearch\Service\SearchEngineFactory;
 
 /**
@@ -36,6 +37,7 @@ final class DoctorCommand extends Command
         private readonly SearchEngineFactory $engineFactory,
         private readonly EmbedderConfigurator $embedderConfigurator,
         private readonly ConnectionPool $connectionPool,
+        private readonly IndexSettingsApplier $settingsApplier,
     ) {
         parent::__construct();
     }
@@ -123,6 +125,26 @@ final class DoctorCommand extends Command
         } catch (\Throwable $e) {
             $this->fail($io, 'Index "' . $indexName . '" inaccessible: ' . $e->getMessage());
             $hardFailures++;
+        }
+
+        // 2b. Filterable attributes: SEAL sets them only when it creates the index, so a field the code filters on
+        // since then (accessGroups, …) is missing on older indexes. Meilisearch then rejects every such search and
+        // the page shows "no results" — while documents, counts and reachability all look fine.
+        try {
+            $actual = $client->index($indexName)->getFilterableAttributes();
+            $missing = array_values(array_diff($this->settingsApplier->expectedFilterable($site), $actual));
+            if ($missing === []) {
+                $this->ok($io, sprintf('Filterable attributes complete (%d)', count($actual)));
+            } else {
+                $this->fail($io, sprintf(
+                    'Index lacks filterable attributes %s — filtered searches fail with "no results". Run: ws_meilisearch:apply-settings --site=%s',
+                    implode(', ', $missing),
+                    $site->getIdentifier(),
+                ));
+                $hardFailures++;
+            }
+        } catch (\Throwable $e) {
+            $this->warn($io, 'Could not read filterable attributes: ' . $e->getMessage());
         }
 
         // 3. Tika reachability (if configured)

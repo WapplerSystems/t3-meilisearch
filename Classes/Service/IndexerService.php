@@ -45,6 +45,15 @@ final class IndexerService implements LoggerAwareInterface
      */
     private ?IndexWriteStats $lastStats = null;
 
+    /** @var array<string, string> why the index settings could not be applied, per site identifier */
+    private array $settingsErrors = [];
+
+    /** Why ensureSchema() could not push the index settings for the site, null when they were applied. */
+    public function settingsError(Site $site): ?string
+    {
+        return $this->settingsErrors[$site->getIdentifier()] ?? null;
+    }
+
     public function getLastStats(): ?IndexWriteStats
     {
         return $this->lastStats;
@@ -189,7 +198,10 @@ final class IndexerService implements LoggerAwareInterface
         // draft index is search-ready the moment the swap happens. Without
         // this the swap would promote an empty-settings index to primary
         // and effectively roll back all relevance tuning.
-        $this->indexSettingsApplier->applyTo($site, $writeTarget);
+        unset($this->settingsErrors[$site->getIdentifier()]);
+        if (!$this->indexSettingsApplier->applyTo($site, $writeTarget)) {
+            $this->settingsErrors[$site->getIdentifier()] = (string)$this->indexSettingsApplier->lastError();
+        }
 
         // Push embedder settings *after* the index exists. Operator can
         // suppress this with --skip-embedder when troubleshooting a wedged
@@ -299,7 +311,15 @@ final class IndexerService implements LoggerAwareInterface
         // draft. An empty draft would atomically wipe a working
         // primary, and that's almost certainly a regression we want
         // to surface loudly rather than silently swap to.
-        if ($zeroDowntime && $client !== null && $count > 0) {
+        // Nor when the draft did not get its settings: the swap takes the settings along, the primary would lose
+        // its filterable attributes and every filtered search would fail.
+        $settingsError = $this->settingsError($site);
+        if ($zeroDowntime && $settingsError !== null) {
+            $this->logger?->error(
+                'Index settings could not be applied to draft {draft} of site {site} ({msg}) — skipping swap to protect the primary index',
+                ['site' => $site->getIdentifier(), 'draft' => $writeTarget, 'msg' => $settingsError],
+            );
+        } elseif ($zeroDowntime && $client !== null && $count > 0) {
             try {
                 $task = $client->swapIndexes([['indexes' => [$primaryName, $writeTarget]]]);
                 $taskUid = (int)($task['taskUid'] ?? 0);

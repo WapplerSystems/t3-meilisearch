@@ -5,6 +5,7 @@ namespace WapplerSystems\Meilisearch\Service;
 
 use Meilisearch\Client;
 use Meilisearch\Exceptions\ApiException;
+use Meilisearch\Exceptions\TimeOutException;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use TYPO3\CMS\Core\Site\Entity\Site;
@@ -29,10 +30,54 @@ final class IndexSettingsApplier implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
 
+    /** Settings keys newer than some supported engines: key path => first engine version that accepts it. */
+    private const MIN_ENGINE_VERSION = [
+        'typoTolerance.disableOnNumbers' => '1.12.0',
+    ];
+
+    private ?string $lastError = null;
+
+    /** @var array<string, string> engine version per Meilisearch URL */
+    private array $engineVersions = [];
+
     public function __construct(
         private readonly SearchEngineFactory $engineFactory,
         private readonly SearchConfigurationProvider $configProvider,
     ) {}
+
+    /**
+     * Why the last applyTo() failed, null after a success. Meilisearch rejects the WHOLE settings payload for a
+     * single unknown key, and then the filterable attributes are missing too: every search that filters on a field
+     * added since the index was created fails with "Attribute … is not filterable" and the page shows "no results".
+     * Callers surface this instead of leaving it in the log.
+     */
+    public function lastError(): ?string
+    {
+        return $this->lastError;
+    }
+
+    /**
+     * The payload applyTo() pushes: site settings plus the attribute lists of the SEAL schema, without keys the
+     * engine is too old for.
+     *
+     * @return array<string, mixed>
+     */
+    public function payload(Site $site, string $indexName, ?Client $client = null): array
+    {
+        $payload = $this->configProvider->indexSettings($site)->toMeilisearchPayload();
+        $payload = $this->mergeSchemaAttributes($payload, $site);
+        return $client !== null ? $this->dropUnsupported($payload, $client, $indexName) : $payload;
+    }
+
+    /**
+     * Filterable attributes the code relies on (from the SEAL schema). The doctor compares them with the engine.
+     *
+     * @return list<string>
+     */
+    public function expectedFilterable(Site $site): array
+    {
+        return $this->mergeSchemaAttributes([], $site)['filterableAttributes'] ?? [];
+    }
 
     /**
      * Push the configured settings to the given index, creating the
@@ -45,23 +90,73 @@ final class IndexSettingsApplier implements LoggerAwareInterface
         if ($client === null) {
             return false;
         }
-        $payload = $this->configProvider->indexSettings($site)->toMeilisearchPayload();
-        $payload = $this->mergeSchemaAttributes($payload, $site);
+        $this->lastError = null;
         try {
+            $payload = $this->payload($site, $indexName, $client);
             $this->ensureIndexExists($client, $indexName, $wait);
             $task = $client->index($indexName)->updateSettings($payload);
             $taskUid = (int)($task['taskUid'] ?? 0);
             if ($wait && $taskUid > 0) {
-                $client->index($indexName)->waitForTask($taskUid);
+                $task = $client->index($indexName)->waitForTask($taskUid);
+                // updateSettings only enqueues: an invalid payload comes back as a failed task, not an exception
+                if (($task['status'] ?? '') === 'failed') {
+                    throw new \RuntimeException((string)($task['error']['message'] ?? 'settings task failed'), 1797600001);
+                }
             }
             return true;
+        } catch (TimeOutException) {
+            // a large index takes longer to re-index its filterable attributes than waitForTask() waits; the task
+            // keeps running in the engine, that is no failure
+            $this->logger?->info('Meilisearch settings task for index {index} still running', ['index' => $indexName]);
+            return true;
         } catch (\Throwable $e) {
+            $this->lastError = $e->getMessage();
             $this->logger?->error(
                 'Failed to apply Meilisearch settings to index {index}: {msg}',
                 ['index' => $indexName, 'msg' => $e->getMessage(), 'exception' => $e],
             );
             return false;
         }
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    private function dropUnsupported(array $payload, Client $client, string $indexName): array
+    {
+        $version = $this->engineVersion($client);
+        if ($version === '') {
+            return $payload;
+        }
+        foreach (self::MIN_ENGINE_VERSION as $path => $minimum) {
+            [$group, $key] = explode('.', $path, 2);
+            if (!isset($payload[$group]) || !is_array($payload[$group]) || !array_key_exists($key, $payload[$group])
+                || version_compare($version, $minimum, '>=')) {
+                continue;
+            }
+            if ($payload[$group][$key]) {
+                $this->logger?->warning(
+                    'Meilisearch {version} does not support {setting} (needs {minimum}), not applied to index {index}',
+                    ['version' => $version, 'setting' => $path, 'minimum' => $minimum, 'index' => $indexName],
+                );
+            }
+            unset($payload[$group][$key]);
+        }
+        return $payload;
+    }
+
+    private function engineVersion(Client $client): string
+    {
+        $key = spl_object_id($client);
+        if (!isset($this->engineVersions[$key])) {
+            try {
+                $this->engineVersions[$key] = (string)($client->version()['pkgVersion'] ?? '');
+            } catch (\Throwable) {
+                $this->engineVersions[$key] = '';
+            }
+        }
+        return $this->engineVersions[$key];
     }
 
     private function ensureIndexExists(Client $client, string $indexName, bool $wait): void

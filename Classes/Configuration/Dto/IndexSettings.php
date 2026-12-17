@@ -73,11 +73,6 @@ final readonly class IndexSettings
                 // actual brand "acme") would match via 1 typo (length ≥5)
                 // and bury the genuine hit under unrelated near-matches.
                 'disableOnWords' => $this->typoDisableOnWords,
-                // disableOnNumbers (Meilisearch v1.12+): when true, never
-                // fuzzy-match tokens that are pure digits. Pragmatic for
-                // version numbers / SKUs ("Foo 24.1" must not match
-                // "Foo 14.1" via a 1-digit typo).
-                'disableOnNumbers' => $this->typoDisableOnNumbers,
             ],
             'stopWords' => $this->stopWords,
             // Meilisearch expects an OBJECT for `synonyms` ({}), not an array ([]).
@@ -94,6 +89,14 @@ final readonly class IndexSettings
                 'sortFacetValuesBy' => ['*' => $this->facetingSortFacetValuesBy],
             ],
         ];
+
+        // disableOnNumbers (Meilisearch v1.12+): when true, never fuzzy-match tokens that are pure digits. Pragmatic
+        // for version numbers / SKUs ("Foo 24.1" must not match "Foo 14.1" via a 1-digit typo). Only sent when on:
+        // false is the engine default, and older engines reject the unknown key together with the whole payload
+        // (filterable attributes included). IndexSettingsApplier drops it for engines before 1.12.
+        if ($this->typoDisableOnNumbers) {
+            $payload['typoTolerance']['disableOnNumbers'] = true;
+        }
 
         // Tokenizer vocabulary. `dictionary` tells the engine which
         // character sequences are ONE token even though its own rules would
