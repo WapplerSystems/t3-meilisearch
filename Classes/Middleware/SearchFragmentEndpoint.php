@@ -165,8 +165,8 @@ final class SearchFragmentEndpoint implements MiddlewareInterface
             'facetConfigs' => $this->indexFacetConfigs($site),
             'languageLabels' => $languageLabels,
             'paginationWindow' => $this->paginationWindow($result->page, $result->getTotalPages()),
-            'paginationFirst' => 0,
-            'paginationLast' => 0,
+            // Array union keeps the LEFT operand's keys: placeholders for these
+            // two here would shadow the real boundaries computed below.
         ] + $this->paginationBoundaries($result->page, $result->getTotalPages()));
 
         return new HtmlResponse($view->render());

@@ -315,8 +315,8 @@ final class SearchController extends ActionController
             // Sliding window of page numbers to render in the pager (Fluid
             // has no range ViewHelper). Empty when there's only one page.
             'paginationWindow' => $this->paginationWindow($result->page, $result->getTotalPages()),
-            'paginationFirst' => 0,
-            'paginationLast' => 0,
+            // Array union keeps the LEFT operand's keys: placeholders for these
+            // two here would shadow the real boundaries computed below.
         ] + $this->paginationBoundaries($result->page, $result->getTotalPages()));
 
         return $this->htmlResponse();
