@@ -64,6 +64,13 @@ services:
   Lochmueller\Index\Domain\Repository\PagesRepository:
     class: WapplerSystems\Meilisearch\Integration\ExtIndex\Repository\TolerantPagesRepository
 
+  # EXT:index drops every page with a news list plugin and crashes on a second
+  # news plugin on the same page; see the class. An alias, not a class override:
+  # the replacement is itself registered (and tagged index.content_type) by the
+  # resource scan above, and a second tagged definition would run twice.
+  Lochmueller\Index\Indexing\Database\ContentType\NewsContentType:
+    alias: WapplerSystems\Meilisearch\Integration\ExtIndex\ContentType\PageKeepingNewsContentType
+
   _instanceof:
     WapplerSystems\Meilisearch\Domain\Schema\SchemaProviderInterface:
       tags: ['ws_meilisearch.schema_provider']
