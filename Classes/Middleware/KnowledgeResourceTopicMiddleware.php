@@ -75,6 +75,11 @@ final class KnowledgeResourceTopicMiddleware implements MiddlewareInterface
         }
 
         $sourceRoot = $this->resolveSourceRoot($request);
+        if ($sourceRoot === '') {
+            // Feature disabled. realpath('') returns the current working directory
+            // (public/ under FPM), so the check below must never see an empty root.
+            return $handler->handle($request);
+        }
         $absoluteSource = realpath($sourceRoot);
         if ($absoluteSource === false || !is_dir($absoluteSource)) {
             // Configuration error or corpus not deployed — let TYPO3 handle
