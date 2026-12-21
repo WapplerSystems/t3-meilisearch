@@ -1,0 +1,685 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Command/DictionaryMineCommand.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 2
+			path: ../../Classes/Command/DoctorCommand.php
+
+		-
+			message: '#^Property WapplerSystems\\Meilisearch\\Command\\DoctorCommand\:\:\$embedderConfigurator is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: ../../Classes/Command/DoctorCommand.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>failed" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../../Classes/Command/IndexRecordCommand.php
+
+		-
+			message: '#^Instanceof between TYPO3\\CMS\\Core\\Resource\\File and TYPO3\\CMS\\Core\\Resource\\File will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../Classes/Command/TikaProbeCommand.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Configuration/SearchConfigurationProvider.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-empty\-list\<string\> and array\{\} will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../Classes/Configuration/SearchConfigurationProvider.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between int\|string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../Classes/Controller/Backend/KnowledgeEntryController.php
+
+		-
+			message: '#^Offset ''label'' on array\{name\: string, label\: string, type\: string, required\?\: bool, default\?\: mixed, options\?\: array\<string, string\>, help\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Controller/Backend/KnowledgeResourceController.php
+
+		-
+			message: '#^Offset ''name'' on array\{name\: string, label\: string, type\: string, required\?\: bool, default\?\: mixed, options\?\: array\<string, string\>, help\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: ../../Classes/Controller/Backend/KnowledgeResourceController.php
+
+		-
+			message: '#^Offset ''type'' on array\{name\: string, label\: string, type\: string, required\?\: bool, default\?\: mixed, options\?\: array\<string, string\>, help\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Controller/Backend/KnowledgeResourceController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: ../../Classes/Controller/Backend/KnowledgeResourceController.php
+
+		-
+			message: '#^Offset ''id'' on array\{id\: string, type\: string, title\: string, uri\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Controller/Backend/ProtocolController.php
+
+		-
+			message: '#^Offset ''title'' on array\{id\: string, type\: string, title\: string, uri\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Controller/Backend/ProtocolController.php
+
+		-
+			message: '#^Offset ''type'' on array\{id\: string, type\: string, title\: string, uri\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Controller/Backend/ProtocolController.php
+
+		-
+			message: '#^Offset ''uri'' on array\{id\: string, type\: string, title\: string, uri\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Controller/Backend/ProtocolController.php
+
+		-
+			message: '#^Method WapplerSystems\\Meilisearch\\Controller\\Backend\\TestController\:\:buildExamples\(\) should return list\<array\{label\: string, description\: string, feature\: string, params\: array\<string, mixed\>, url\: string\}\> but returns array\{array\{label\: string, description\: string, feature\: string, params\: array\{site\: string, q\: ''guide''\}\}, array\{label\: string, description\: string, feature\: string, params\: array\{site\: string, q\: '''', filter\: array\{type\: ''file''\}\}\}, array\{label\: string, description\: string, feature\: string, params\: array\{site\: string, q\: '''', sort\: ''fileSize\:desc''\}\}, array\{label\: string, description\: string, feature\: string, params\: array\{site\: string, q\: '''', page\: 1\}\}, array\{label\: string, description\: string, feature\: string, params\: array\{site\: string, q\: ''how do I reset my…'', hybrid\: 1\}\}, array\{label\: string, description\: string, feature\: string, params\: array\{site\: string, ask\: ''What is this site…''\}\}\}\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../Classes/Controller/Backend/TestController.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../Classes/Controller/RagController.php
+
+		-
+			message: '#^Call to an undefined method TYPO3\\CMS\\Core\\Resource\\FileInterface\:\:getUid\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../../Classes/DataHandling/FalEventListener.php
+
+		-
+			message: '#^Call to method createDemandObjectFromSettings\(\) on an unknown class GeorgRinger\\News\\Domain\\Factory\\DemandFactory\.$#'
+			identifier: class.notFound
+			count: 1
+			path: ../../Classes/Domain/RecordSource/NewsPluginRecordSource.php
+
+		-
+			message: '#^Call to method findDemanded\(\) on an unknown class GeorgRinger\\News\\Domain\\Repository\\NewsRepository\.$#'
+			identifier: class.notFound
+			count: 1
+			path: ../../Classes/Domain/RecordSource/NewsPluginRecordSource.php
+
+		-
+			message: '#^Class GeorgRinger\\News\\Domain\\Factory\\DemandFactory not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: ../../Classes/Domain/RecordSource/NewsPluginRecordSource.php
+
+		-
+			message: '#^Class GeorgRinger\\News\\Domain\\Repository\\NewsRepository not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: ../../Classes/Domain/RecordSource/NewsPluginRecordSource.php
+
+		-
+			message: '#^Offset ''pi_flexform'' on array\{uid\: int, pid\: int, pi_flexform\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Domain/RecordSource/NewsPluginRecordSource.php
+
+		-
+			message: '#^Offset ''uid'' on array\{uid\: int, pid\: int, pi_flexform\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Domain/RecordSource/NewsPluginRecordSource.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Domain/Schema/FilePassageSchemaProvider.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Domain/Schema/FilePassageSchemaProvider.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Meilisearch\\Client and ''waitForTask'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Domain/Schema/FileSchemaProvider.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\<string, mixed\>\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Event/RagContextHitsEvent.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-empty\-list\<non\-empty\-string\> and array\{\} will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../Classes/EventListener/QueryStopWordStripper.php
+
+		-
+			message: '#^Offset 4 on array\{string, string, string, string, string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Integration/Dashboard/RatingDataProvider.php
+
+		-
+			message: '#^Call to an undefined method TYPO3\\CMS\\Core\\Site\\Entity\\SiteInterface\:\:getSettings\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: ../../Classes/Integration/ExtIndex/EventListener/IndexEventListener.php
+
+		-
+			message: '#^Parameter \#1 \$site of method WapplerSystems\\Meilisearch\\Service\\BoostCalculator\:\:compositeFor\(\) expects TYPO3\\CMS\\Core\\Site\\Entity\\Site, TYPO3\\CMS\\Core\\Site\\Entity\\SiteInterface given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../Classes/Integration/ExtIndex/EventListener/IndexEventListener.php
+
+		-
+			message: '#^Parameter \#1 \$site of method WapplerSystems\\Meilisearch\\Service\\LanguageDetector\:\:detect\(\) expects TYPO3\\CMS\\Core\\Site\\Entity\\Site, TYPO3\\CMS\\Core\\Site\\Entity\\SiteInterface given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../Classes/Integration/ExtIndex/EventListener/IndexEventListener.php
+
+		-
+			message: '#^Parameter \#1 \$site of method WapplerSystems\\Meilisearch\\Service\\SearchEngineFactory\:\:createForSite\(\) expects TYPO3\\CMS\\Core\\Site\\Entity\\Site, TYPO3\\CMS\\Core\\Site\\Entity\\SiteInterface given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../Classes/Integration/ExtIndex/EventListener/IndexEventListener.php
+
+		-
+			message: '#^Parameter \#1 \$site of method WapplerSystems\\Meilisearch\\Service\\SearchEngineFactory\:\:getIndexName\(\) expects TYPO3\\CMS\\Core\\Site\\Entity\\Site, TYPO3\\CMS\\Core\\Site\\Entity\\SiteInterface given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../Classes/Integration/ExtIndex/EventListener/IndexEventListener.php
+
+		-
+			message: '#^Parameter \#2 \$site of method WapplerSystems\\Meilisearch\\Integration\\ExtIndex\\EventListener\\IndexEventListener\:\:stripWebsiteTitleSuffix\(\) expects TYPO3\\CMS\\Core\\Site\\Entity\\Site, TYPO3\\CMS\\Core\\Site\\Entity\\SiteInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Integration/ExtIndex/EventListener/IndexEventListener.php
+
+		-
+			message: '#^Parameter \#3 \$site of method WapplerSystems\\Meilisearch\\Service\\PageIndexEligibility\:\:ineligibleReason\(\) expects TYPO3\\CMS\\Core\\Site\\Entity\\Site, TYPO3\\CMS\\Core\\Site\\Entity\\SiteInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../Classes/Integration/ExtIndex/EventListener/IndexEventListener.php
+
+		-
+			message: '#^Parameter \#5 \$site of method WapplerSystems\\Meilisearch\\Integration\\ExtIndex\\EventListener\\IndexEventListener\:\:save\(\) expects TYPO3\\CMS\\Core\\Site\\Entity\\Site, TYPO3\\CMS\\Core\\Site\\Entity\\SiteInterface given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../Classes/Integration/ExtIndex/EventListener/IndexEventListener.php
+
+		-
+			message: '#^Call to function is_array\(\) with \*NEVER\* will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Mcp/Tool/AskAssistantTool.php
+
+		-
+			message: '#^Instanceof between WapplerSystems\\Meilisearch\\Service\\Rag\\Protocol\\ProtocolEntry and WapplerSystems\\Meilisearch\\Service\\Rag\\Protocol\\ProtocolEntry will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../Classes/Mcp/Tool/AskAssistantTool.php
+
+		-
+			message: '#^Offset ''label'' on array\{type\: ''clarify'', label\: string, value\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Mcp/Tool/AskAssistantTool.php
+
+		-
+			message: '#^Offset ''type'' on array\{type\: string, label\: string, value\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Mcp/Tool/AskAssistantTool.php
+
+		-
+			message: '#^Offset ''value'' on array\{type\: ''clarify'', label\: string, value\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Mcp/Tool/AskAssistantTool.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<WapplerSystems\\Meilisearch\\Service\\Rag\\Turn\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Mcp/Tool/AskAssistantTool.php
+
+		-
+			message: '#^Call to function is_array\(\) with \*NEVER\* will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Mcp/Tool/ProtocolGetTool.php
+
+		-
+			message: '#^Instanceof between WapplerSystems\\Meilisearch\\Service\\Rag\\Protocol\\ProtocolEntry and WapplerSystems\\Meilisearch\\Service\\Rag\\Protocol\\ProtocolEntry will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../Classes/Mcp/Tool/ProtocolGetTool.php
+
+		-
+			message: '#^Offset ''id'' on array\{id\: string, type\: string, title\: string, uri\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Mcp/Tool/ProtocolGetTool.php
+
+		-
+			message: '#^Offset ''title'' on array\{id\: string, type\: string, title\: string, uri\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Mcp/Tool/ProtocolGetTool.php
+
+		-
+			message: '#^Offset ''type'' on array\{id\: string, type\: string, title\: string, uri\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Mcp/Tool/ProtocolGetTool.php
+
+		-
+			message: '#^Offset ''uri'' on array\{id\: string, type\: string, title\: string, uri\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Mcp/Tool/ProtocolGetTool.php
+
+		-
+			message: '#^Call to function method_exists\(\) with TYPO3\\CMS\\Core\\Site\\Entity\\Site and ''getSettings'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Middleware/KnowledgeResourceTopicMiddleware.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 1
+			path: ../../Classes/Middleware/RagStreamMiddleware.php
+
+		-
+			message: '#^Method WapplerSystems\\Meilisearch\\Middleware\\SuggestEndpoint\:\:resolveSiteLanguage\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: ../../Classes/Middleware/SuggestEndpoint.php
+
+		-
+			message: '#^Offset ''typeLabel'' on array\{id\: string, title\: string, type\: string, typeLabel\: string, uid\: int, language\: int, publicUrl\: non\-empty\-string\|null, searchToken\: non\-empty\-string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Middleware/SuggestEndpoint.php
+
+		-
+			message: '#^Call to function property_exists\(\) with TYPO3\\CMS\\Frontend\\Authentication\\FrontendUserAuthentication and ''userGroups'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Service/AccessControlFilter.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Service/EmbedderConfigurator.php
+
+		-
+			message: '#^Offset int on array\<string, string\> in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../Classes/Service/IndexSettingsApplier.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type CmsIg\\Seal\\Task\\TaskInterface\<void\|null\>\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: ../../Classes/Service/IndexerService.php
+
+		-
+			message: '#^Parameter &\$toWrite by\-ref type of method WapplerSystems\\Meilisearch\\Service\\Indexing\\DocumentBatchWriter\:\:embedInto\(\) expects list\<array\{doc\: array\<string, mixed\>, origin\: object\}\>, non\-empty\-array\<int\|string, array\{doc\: array\<string, mixed\>, origin\?\: object\}\> given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: ../../Classes/Service/Indexing/DocumentBatchWriter.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Service/LanguageDetector.php
+
+		-
+			message: '#^Offset ''content'' on array\{role\: ''system'', content\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: ../../Classes/Service/Llm/AnthropicProvider.php
+
+		-
+			message: '#^Offset ''model'' on array\{model\: string, apiKey\?\: string, url\?\: string, temperature\?\: float, maxTokens\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Service/Llm/AnthropicProvider.php
+
+		-
+			message: '#^Offset ''role'' on array\{role\: string, content\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: ../../Classes/Service/Llm/AnthropicProvider.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{role\: string, content\: string\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 2
+			path: ../../Classes/Service/Llm/AnthropicProvider.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Service/Llm/LlmProviderRegistry.php
+
+		-
+			message: '#^Offset ''model'' on array\{model\: string, apiKey\?\: string, url\?\: string, temperature\?\: float, maxTokens\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Service/Llm/OllamaProvider.php
+
+		-
+			message: '#^Offset ''model'' on array\{model\: string, apiKey\?\: string, url\?\: string, temperature\?\: float, maxTokens\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Service/Llm/OpenAiProvider.php
+
+		-
+			message: '#^Offset ''timeout'' on array\{model\: string, apiKey\?\: string, url\?\: string, temperature\?\: float, maxTokens\?\: int\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Service/Llm/OpenAiProvider.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between lowercase\-string&non\-falsy\-string and '''' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../Classes/Service/Quota/QuotaCheckRunner.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between array\{\} and array\{\} will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: ../../Classes/Service/Rag/Changelog.php
+
+		-
+			message: '#^Comparison operation "\<" between 0 and 0 is always false\.$#'
+			identifier: smaller.alwaysFalse
+			count: 1
+			path: ../../Classes/Service/Rag/CitationRenderer.php
+
+		-
+			message: '#^Offset 0 on array\{non\-empty\-list\<string\>\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 2
+			path: ../../Classes/Service/Rag/CitationRenderer.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between array\{\} and array\{\} will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: ../../Classes/Service/Rag/CitationRenderer.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: ../../Classes/Service/Rag/CitationRenderer.php
+
+		-
+			message: '#^Instanceof between WapplerSystems\\Meilisearch\\Service\\Rag\\Turn and WapplerSystems\\Meilisearch\\Service\\Rag\\Turn will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: ../../Classes/Service/Rag/Conversation.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<WapplerSystems\\Meilisearch\\Service\\Rag\\Turn\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Service/Rag/Conversation.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<WapplerSystems\\Meilisearch\\Service\\Rag\\Escalation\\EscalationAction\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Service/Rag/Escalation/Escalation.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Service/Rag/Protocol/ChatProtocolRecorder.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Service/Rag/Protocol/ChatProtocolRepository.php
+
+		-
+			message: '#^Method TYPO3\\CMS\\Core\\Database\\Connection\:\:lastInsertId\(\) invoked with 1 parameter, 0 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: ../../Classes/Service/Rag/Protocol/ChatProtocolRepository.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: ../../Classes/Service/Rag/Protocol/ChatProtocolTranscript.php
+
+		-
+			message: '#^Offset ''id'' on array\{id\: string, type\: string, title\: string, uri\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: ../../Classes/Service/Rag/Protocol/ChatProtocolTranscript.php
+
+		-
+			message: '#^Offset ''title'' on array\{id\: string, type\: string, title\: string, uri\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: ../../Classes/Service/Rag/Protocol/ChatProtocolTranscript.php
+
+		-
+			message: '#^Offset ''type'' on array\{id\: string, type\: string, title\: string, uri\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Service/Rag/Protocol/ChatProtocolTranscript.php
+
+		-
+			message: '#^Offset ''uri'' on array\{id\: string, type\: string, title\: string, uri\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: ../../Classes/Service/Rag/Protocol/ChatProtocolTranscript.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Service/Rag/Protocol/ProtocolEntry.php
+
+		-
+			message: '#^Offset ''label'' on array\{label\: string, value\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Service/Rag/RagAnswer.php
+
+		-
+			message: '#^Offset ''value'' on array\{label\: string, value\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Service/Rag/RagAnswer.php
+
+		-
+			message: '#^Instanceof between WapplerSystems\\Meilisearch\\Service\\Rag\\Turn and WapplerSystems\\Meilisearch\\Service\\Rag\\Turn will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 6
+			path: ../../Classes/Service/Rag/RagService.php
+
+		-
+			message: '#^Method WapplerSystems\\Meilisearch\\Service\\Rag\\RagService\:\:guardAnswer\(\) should return array\{string, list\<string\>, WapplerSystems\\Meilisearch\\Service\\Rag\\Clarification\|null\} but returns array\{non\-empty\-string, list\<string\>\}\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../Classes/Service/Rag/RagService.php
+
+		-
+			message: '#^Method WapplerSystems\\Meilisearch\\Service\\Rag\\RagService\:\:guardAnswer\(\) should return array\{string, list\<string\>, WapplerSystems\\Meilisearch\\Service\\Rag\\Clarification\|null\} but returns array\{string, array\{\}\}\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../Classes/Service/Rag/RagService.php
+
+		-
+			message: '#^Method WapplerSystems\\Meilisearch\\Service\\Rag\\RagService\:\:guardAnswer\(\) should return array\{string, list\<string\>, WapplerSystems\\Meilisearch\\Service\\Rag\\Clarification\|null\} but returns array\{string, list\<string\>\}\.$#'
+			identifier: return.type
+			count: 2
+			path: ../../Classes/Service/Rag/RagService.php
+
+		-
+			message: '#^Offset ''__rawFilters'' on array\{\}\|array\{type\: array\{''knowledge_resource''\}\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Service/Rag/RagService.php
+
+		-
+			message: '#^Offset ''type'' on array\{type\: string, label\: string, value\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Service/Rag/RagService.php
+
+		-
+			message: '#^Offset ''value'' on array\{type\: string, label\: string, value\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Service/Rag/RagService.php
+
+		-
+			message: '#^Offset 0 on array\{non\-empty\-list\<string\>\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../Classes/Service/Rag/RagService.php
+
+		-
+			message: '#^Offset 1 on array\{non\-empty\-list\<string\>, non\-empty\-list\<non\-empty\-string\>\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: ../../Classes/Service/Rag/RagService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\<string, mixed\>\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 10
+			path: ../../Classes/Service/Rag/RagService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 3
+			path: ../../Classes/Service/Rag/RagService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<array\<string, mixed\>\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Service/Rag/RagService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>turns" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../../Classes/Service/Rag/RagService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<array\<string, mixed\>\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 2
+			path: ../../Classes/Service/Rag/Reranker.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Service/RagTest/OpenAiEmbeddingClient.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../../Classes/Service/SearchService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<WapplerSystems\\Meilisearch\\Service\\QueryAlternative\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Service/SearchService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(non\-empty\-list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Service/SearchService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between bool\|float\|int\|non\-empty\-string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../Classes/Service/SearchService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between bool\|float\|int\|non\-empty\-string and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../Classes/Service/SearchService.php
+
+		-
+			message: '#^Call to function is_array\(\) with list\<string\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Service/SimilarDocumentsService.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../../Classes/Service/SimilarDocumentsService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between int and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../../Classes/Service/SimilarDocumentsService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../../Classes/Service/Tika/ExtractionResult.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../../Classes/Service/Tika/TextExtractor.php

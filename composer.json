@@ -24,6 +24,12 @@
         "lochmueller/index": "^2.0",
         "patrickschur/language-detection": "^5.3"
     },
+    "require-dev": {
+        "wapplersystems/typo3-security": "dev-main",
+        "typo3/cms-core": "^14.0",
+        "typo3/cms-dashboard": "^14.0",
+        "wapplersystems/zabbix_client": "^14.4"
+    },
     "suggest": {
         "georgringer/news": "Enables Meilisearch indexing of tx_news records."
     },
@@ -34,7 +40,30 @@
     },
     "extra": {
         "typo3/cms": {
-            "extension-key": "ws_meilisearch"
+            "extension-key": "ws_meilisearch",
+            "web-dir": ".Build/public"
         }
+    },
+    "config": {
+        "vendor-dir": ".Build/vendor",
+        "bin-dir": ".Build/bin",
+        "allow-plugins": {
+            "phpstan/extension-installer": true,
+            "typo3/class-alias-loader": true,
+            "typo3/cms-composer-installers": true
+        }
+    },
+    "repositories": [
+        {
+            "name": "typo3-security",
+            "type": "vcs",
+            "url": "https://github.com/WapplerSystems/typo3-security"
+        }
+    ],
+    "scripts": {
+        "security": "typo3-security"
+    },
+    "scripts-descriptions": {
+        "security": "Security checks (wapplersystems/typo3-security): composer audit, Psalm taint analysis, PHPStan, Semgrep"
     }
 }

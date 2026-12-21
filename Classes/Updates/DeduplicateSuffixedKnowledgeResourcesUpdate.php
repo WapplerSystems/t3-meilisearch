@@ -90,6 +90,8 @@ final class DeduplicateSuffixedKnowledgeResourcesUpdate implements UpgradeWizard
             ->from(self::TABLE)
             ->where(
                 $qb->expr()->eq('deleted', $qb->createNamedParameter(0, Connection::PARAM_INT)),
+                // the only value is a named parameter bound to the constant SUFFIX_PATTERN
+                // nosemgrep: php.doctrine.security.audit.doctrine-orm-dangerous-query.doctrine-orm-dangerous-query
                 'identifier REGEXP ' . $qb->createNamedParameter(self::SUFFIX_PATTERN),
             )
             ->executeQuery()
@@ -134,6 +136,8 @@ final class DeduplicateSuffixedKnowledgeResourcesUpdate implements UpgradeWizard
             ->from(self::TABLE)
             ->where(
                 $qb->expr()->eq('deleted', $qb->createNamedParameter(0, Connection::PARAM_INT)),
+                // the only value is a named parameter bound to the constant SUFFIX_PATTERN
+                // nosemgrep: php.doctrine.security.audit.doctrine-orm-dangerous-query.doctrine-orm-dangerous-query
                 'identifier REGEXP ' . $qb->createNamedParameter(self::SUFFIX_PATTERN),
             )
             ->executeQuery()

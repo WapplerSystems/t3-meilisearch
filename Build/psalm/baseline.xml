@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<files psalm-version="7.46.0@69850554cd4efebc0a06623f867636578b9e2982">
+  <file src="Classes/Controller/Backend/KnowledgeEntryController.php">
+    <TaintedRedirect>
+      <code><![CDATA[$returnUrl]]></code>
+      <code><![CDATA[$returnUrl]]></code>
+      <code><![CDATA[$this->listUrl()]]></code>
+      <code><![CDATA[$this->listUrl()]]></code>
+      <code><![CDATA[$this->listUrl()]]></code>
+      <code><![CDATA[$this->listUrl()]]></code>
+      <code><![CDATA[$this->listUrl()]]></code>
+      <code><![CDATA[$this->listUrl()]]></code>
+      <code><![CDATA[$this->listUrl()]]></code>
+      <code><![CDATA[$this->listUrl()]]></code>
+      <code><![CDATA[(string)$editUri]]></code>
+      <code><![CDATA[(string)$editUri]]></code>
+    </TaintedRedirect>
+  </file>
+  <file src="Classes/Controller/Backend/Support/BackendContext.php">
+    <TaintedRedirect>
+      <code><![CDATA[$this->route($action)]]></code>
+    </TaintedRedirect>
+  </file>
+  <file src="Classes/Domain/RecordSource/NewsPluginRecordSource.php">
+    <UndefinedClass>
+      <code><![CDATA[\GeorgRinger\News\Domain\Factory\DemandFactory]]></code>
+      <code><![CDATA[\GeorgRinger\News\Domain\Repository\NewsRepository]]></code>
+    </UndefinedClass>
+  </file>
+  <file src="Classes/Mcp/Tool/AskAssistantTool.php">
+    <NoValue>
+      <code><![CDATA[$row]]></code>
+    </NoValue>
+  </file>
+  <file src="Classes/Mcp/Tool/ProtocolGetTool.php">
+    <NoValue>
+      <code><![CDATA[$row]]></code>
+    </NoValue>
+  </file>
+  <file src="Classes/Middleware/RagStreamMiddleware.php">
+    <TaintedHeader>
+      <code><![CDATA[header('Set-Cookie: ' . $cookie, false)]]></code>
+    </TaintedHeader>
+    <TaintedHtml>
+      <code><![CDATA[echo 'data: ' . $payload . "\n\n";]]></code>
+      <code><![CDATA[echo 'data: ' . $payload . "\n\n";]]></code>
+      <code><![CDATA[echo 'data: ' . $payload . "\n\n";]]></code>
+      <code><![CDATA[echo 'data: ' . $payload . "\n\n";]]></code>
+    </TaintedHtml>
+    <TaintedTextWithQuotes>
+      <code><![CDATA[echo 'data: ' . $payload . "\n\n";]]></code>
+      <code><![CDATA[echo 'data: ' . $payload . "\n\n";]]></code>
+      <code><![CDATA[echo 'data: ' . $payload . "\n\n";]]></code>
+      <code><![CDATA[echo 'data: ' . $payload . "\n\n";]]></code>
+    </TaintedTextWithQuotes>
+  </file>
+  <file src="Classes/Service/Import/Importer/DitaOtImporter.php">
+    <TaintedFile>
+      <code><![CDATA[$topicsDir . '/*.html']]></code>
+      <code><![CDATA[file_get_contents($tocFile)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[file_get_contents($tocFile)]]></code>
+    </TaintedSSRF>
+    <TaintedXpath>
+      <code><![CDATA['//li[contains(@class, "topicref")]/a[starts-with(@href, "' . $langDir . '/topics/")]']]></code>
+      <code><![CDATA['ancestor::li[contains(@class, "topicref")]/a[starts-with(@href, "' . $langDir . '/topics/")][1]']]></code>
+    </TaintedXpath>
+  </file>
+  <file src="Classes/Service/Import/Importer/UrlListImporter.php">
+    <TaintedFile>
+      <code><![CDATA[file_put_contents($tmpPath, $download['body'])]]></code>
+      <code><![CDATA[unlink($tmpPath)]]></code>
+    </TaintedFile>
+    <TaintedSSRF>
+      <code><![CDATA[$url]]></code>
+    </TaintedSSRF>
+  </file>
+  <file src="Classes/Service/Rag/CitationRenderer.php">
+    <TaintedUrlScheme>
+      <code><![CDATA[$e($ref['uri'])]]></code>
+      <code><![CDATA[$e($ref['uri'])]]></code>
+      <code><![CDATA[$e($ref['uri'])]]></code>
+      <code><![CDATA[$e($ref['uri'])]]></code>
+      <code><![CDATA[$e($ref['uri'])]]></code>
+      <code><![CDATA[$e($ref['uri'])]]></code>
+      <code><![CDATA[$e($ref['uri'])]]></code>
+      <code><![CDATA[$e($ref['uri'])]]></code>
+      <code><![CDATA[$e($ref['uri'])]]></code>
+      <code><![CDATA[$e($ref['uri'])]]></code>
+      <code><![CDATA[$e($ref['uri'])]]></code>
+      <code><![CDATA[$e($ref['uri'])]]></code>
+    </TaintedUrlScheme>
+  </file>
+  <file src="Classes/Service/RagTest/InfomaniakEmbeddingClient.php">
+    <UndefinedFunction>
+      <code><![CDATA[extractOpenAiEmbedding($this->requestFactory, $url, $apiKey, $model, $text)]]></code>
+    </UndefinedFunction>
+  </file>
+</files>
