@@ -88,11 +88,8 @@ final class KnowledgeResourceTopicMiddleware implements MiddlewareInterface
             return $handler->handle($request);
         }
 
-        $candidate = realpath($absoluteSource . '/' . $relative);
-        if ($candidate === false
-            || !is_file($candidate)
-            || !str_starts_with($candidate, $absoluteSource . DIRECTORY_SEPARATOR)
-        ) {
+        $candidate = $this->resolveFileInside($absoluteSource, $relative);
+        if ($candidate === null) {
             return new HtmlResponse(
                 '<h1>404</h1><p>Help topic not found.</p>',
                 404,
@@ -114,6 +111,26 @@ final class KnowledgeResourceTopicMiddleware implements MiddlewareInterface
             ->withHeader('content-type', $contentType)
             ->withHeader('cache-control', 'public, max-age=3600')
             ->withBody($body);
+    }
+
+    /**
+     * The regular file below $root that $relative names, or null if there is none. realpath() resolves "..", "."
+     * and symlinks, so the prefix check sees the real location; a local path from realpath() is never a URL.
+     *
+     * @psalm-taint-escape file
+     * @psalm-taint-escape url_component
+     * @psalm-taint-escape url_path
+     */
+    private function resolveFileInside(string $root, string $relative): ?string
+    {
+        $candidate = realpath($root . '/' . $relative);
+        if ($candidate === false
+            || !is_file($candidate)
+            || !str_starts_with($candidate, $root . DIRECTORY_SEPARATOR)
+        ) {
+            return null;
+        }
+        return $candidate;
     }
 
     /**
