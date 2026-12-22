@@ -98,6 +98,14 @@ final class AskCommand extends Command
                 'Ask this in the same conversation after the question (repeatable), like a visitor '
                 . 'who replies to the answer. Only the last answer is printed; with --json every '
                 . 'round is printed as one JSON object per line.',
+            )
+            ->addOption(
+                'page',
+                null,
+                InputOption::VALUE_REQUIRED,
+                'Path of the page the chat is opened on (e.g. /de/services/knowledge-base-revit/…/), as the '
+                . 'Referer of the chat in the browser gives it. Passed to retrieval as the option "pagePath" '
+                . 'for listeners that use the opened page.',
             );
     }
 
@@ -126,6 +134,11 @@ final class AskCommand extends Command
             // filter so it doesn't drift to English on multi-language
             // context. Matches the FE controller behaviour.
             $options['language'] = (int)$languageOption;
+        }
+
+        $page = trim((string)$input->getOption('page'));
+        if ($page !== '') {
+            $options['pagePath'] = (string)(parse_url($page, PHP_URL_PATH) ?? $page);
         }
 
         $model = trim((string)$input->getOption('model'));
@@ -234,6 +247,8 @@ final class AskCommand extends Command
             'suggestions' => $answer->suggestions,
             'withdrawn' => $this->ragService->lastWithdrawal(),
             'askedInstead' => $this->ragService->lastAskedInstead(),
+            'cut' => $this->ragService->lastRevision(),
+            'protocolNote' => $this->ragService->protocolNote(),
             'model' => $this->ragService->lastModel(),
             'timings' => $this->ragService->lastTimings(),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);

@@ -370,7 +370,7 @@ final class RagStreamMiddleware implements MiddlewareInterface
             RagStreamChunk::TYPE_DISABLED => ['disabled', '', []],
             default => [ChatProtocolRecorder::STATUS_ABORTED, trim($streamedText), []],
         };
-        $this->protocolRecorder->record($site, $languageId, $conversationId, $question, $answer, $status, $citedIds, $sources, $escalated, turnKey: $turnKey, request: $request, guardNote: $this->ragService->lastWithdrawal() ?? $this->ragService->lastAskedInstead() ?? '');
+        $this->protocolRecorder->record($site, $languageId, $conversationId, $question, $answer, $status, $citedIds, $sources, $escalated, turnKey: $turnKey, request: $request, guardNote: $this->ragService->protocolNote());
     }
 
     private function emitFrame(RagStreamChunk $chunk): void

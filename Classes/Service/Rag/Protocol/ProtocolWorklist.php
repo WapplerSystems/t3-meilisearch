@@ -32,6 +32,9 @@ use WapplerSystems\Meilisearch\Service\Rag\QuestionLanguage;
  * - no_sentence_end: the answer stops without a sentence end
  * - repeated_answer: two nearly identical answers in one conversation
  * - language_mismatch: question and answer clearly in different languages
+ * - guard_cut: the answer guard cut sentences out of the answer (protocol
+ *   note "revised: cut: …"); the cut answers that read as whole were invisible
+ *   before (LINEAR 21./22.12.2026, 773875f7 „LINEAR bietet jedoch …")
  */
 final class ProtocolWorklist
 {
@@ -40,7 +43,7 @@ final class ProtocolWorklist
 
     public const REASONS = [
         'problem', 'clarify', 'cancelled', 'aborted', 'empty', 'long', 'rated_down',
-        'fragment_start', 'no_sentence_end', 'repeated_answer', 'language_mismatch',
+        'fragment_start', 'no_sentence_end', 'repeated_answer', 'language_mismatch', 'guard_cut',
     ];
 
     private const CONNECTIVE = '/^(?:Alternativ|Alternativen?weise|Außerdem|Zusätzlich|Ebenso|Ebenfalls|Darüber\s+hinaus|Ansonsten|Andernfalls|Alternatively|Additionally|Also|Furthermore|Moreover|Otherwise|Likewise)\b/iu';
@@ -118,6 +121,9 @@ final class ProtocolWorklist
             }
             if ($turn->rating < 0) {
                 $add('rated_down');
+            }
+            if (str_starts_with($turn->guardNote, 'revised: ') && str_contains(strtok($turn->guardNote, "\n") ?: '', 'cut: ')) {
+                $add('guard_cut');
             }
             $prose = self::prose($turn->answer);
             if ($prose === '' && in_array($status, ['ok', 'withdrawn'], true)) {

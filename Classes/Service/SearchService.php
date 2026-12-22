@@ -299,6 +299,15 @@ final class SearchService implements LoggerAwareInterface
         if (isset($q['sort'])) {
             $query->setSort($q['sort']);
         }
+        // A floor set by the caller (retrieval lanes) has to reach the engine
+        // in the multi-search too; without these two the batched lane searches
+        // ignored it and every lane kept its places whatever the score.
+        if (isset($q['rankingScoreThreshold'])) {
+            $query->setRankingScoreThreshold((float)$q['rankingScoreThreshold']);
+        }
+        if (isset($q['showRankingScore'])) {
+            $query->setShowRankingScore((bool)$q['showRankingScore']);
+        }
         $query->setAttributesToHighlight($q['attributesToHighlight'])
             ->setHighlightPreTag((string)$q['highlightPreTag'])
             ->setHighlightPostTag((string)$q['highlightPostTag'])

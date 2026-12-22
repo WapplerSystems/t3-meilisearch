@@ -62,6 +62,23 @@ final class RagService implements LoggerAwareInterface
     ];
 
     /**
+     * Words of a follow-up that ask for more or other detail of the same
+     * thing, no subject of their own: "genau beschreibung wie" and "inklusive
+     * einheit" counted as a new subject (two unknown words of five letters),
+     * the conversation was dropped from the search and none of the pages
+     * cited before came back (LINEAR 22.12.2026, 2.2: a7038699, d537d59a).
+     * Not counted by isTopicChange() and namesOwnTerm().
+     */
+    private const REQUEST_WORDS = [
+        'genau', 'genaue', 'genauen', 'genauere', 'beschreibung', 'beschreiben', 'beschreibe', 'inklusive', 'inkl',
+        'detailliert', 'detaillierte', 'details', 'detail', 'schritt', 'schritte', 'schritten', 'anleitung',
+        'erklärung', 'ausführlich', 'ausführliche', 'konkret', 'konkreter', 'nochmals', 'zeigen', 'information',
+        'informationen', 'infos', 'weitere', 'weiteren', 'mehr', 'welche', 'welcher', 'welches', 'woher',
+        'exactly', 'exact', 'description', 'describe', 'including', 'detailed', 'steps', 'instructions',
+        'explanation', 'more', 'which',
+    ];
+
+    /**
      * How many extra hits to fetch when identical documents are collapsed.
      * Four is the size of the largest reuse group observed in a production
      * knowledge base (one topic under four schema generators), so a context
@@ -155,6 +172,12 @@ final class RagService implements LoggerAwareInterface
 
     /** Reason and replaced answer of the last answer a guard listener turned into a question back (CLI runs). */
     private ?string $lastAskedInstead = null;
+
+    /** Why guard listeners cut the last answer, and the model's draft before the cut; null when nobody did. */
+    private ?string $lastRevision = null;
+
+    /** The query retrieval ran with for the last answer, when the rewrite changed the question. */
+    private ?string $lastSearchQuery = null;
 
     /**
      * Milliseconds since the start of the last ask()/askStreaming() at the end
@@ -898,6 +921,8 @@ final class RagService implements LoggerAwareInterface
     {
         $this->lastWithdrawal = null;
         $this->lastAskedInstead = null;
+        $this->lastRevision = null;
+        $this->lastSearchQuery = null;
         $this->startTimings();
         $question = $this->clarificationChoice($site, trim($question), $options);
         $options = $this->withKnowledgeLanguage($site, $this->withQuestionLanguage($site, $question, $options));
@@ -960,6 +985,9 @@ final class RagService implements LoggerAwareInterface
             $provider, $settings, $searchConversation, $event->question, $helperLlmOptions,
             $this->resolveLanguageLabel($site, $options),
         );
+        if (self::sameWording($retrievalQuestion) !== self::sameWording($event->question)) {
+            $this->lastSearchQuery = $retrievalQuestion;
+        }
         $this->mark('rewrite');
 
         $hits = $this->searchForContext(
@@ -1134,6 +1162,8 @@ final class RagService implements LoggerAwareInterface
     {
         $this->lastWithdrawal = null;
         $this->lastAskedInstead = null;
+        $this->lastRevision = null;
+        $this->lastSearchQuery = null;
         $this->startTimings();
         $question = $this->clarificationChoice($site, trim($question), $options);
         $options = $this->withKnowledgeLanguage($site, $this->withQuestionLanguage($site, $question, $options));
@@ -1231,6 +1261,9 @@ final class RagService implements LoggerAwareInterface
             $provider, $settings, $searchConversation, $event->question, $helperLlmOptions,
             $this->resolveLanguageLabel($site, $options),
         );
+        if (self::sameWording($retrievalQuestion) !== self::sameWording($event->question)) {
+            $this->lastSearchQuery = $retrievalQuestion;
+        }
         $this->mark('rewrite');
 
         // Same retrieval as ask() — including the fallback ladder — so the
@@ -1870,7 +1903,14 @@ final class RagService implements LoggerAwareInterface
      * triggers), e.g. '2@seit wann,release*:type = "whatsnew"'. Release notes
      * in every context got cited next to answers on how to operate a dialog.
      *
-     * @return list<array{0:string,1:int,2:list<string>}>
+     * "<hits>><score>:<filter>" (e.g. '2>0.3:resourceType = "manual"', also
+     * with triggers: '2>0.3@word:…') gives a lane a floor: only documents
+     * with a ranking score of at least <score> take its places. Without one a
+     * lane always delivers its hits, related to the question or not — one
+     * knowledge entry (strand schemes) sat in the context of 44 of 69
+     * checked answers, almost never related (LINEAR 22.12.2026, 2.3).
+     *
+     * @return list<array{0:string,1:int,2:list<string>,3:?float}>
      */
     private function retrievalLanes(Site $site): array
     {
@@ -1880,9 +1920,10 @@ final class RagService implements LoggerAwareInterface
         }
         $lanes = [];
         foreach ($raw as $entry) {
-            if (preg_match('/^\s*(\d+)\s*(?:@([^:]*))?:\s*(.+)$/s', (string)$entry, $m) === 1 && (int)$m[1] > 0) {
-                $triggers = array_values(array_filter(array_map('trim', explode(',', (string)$m[2])), static fn (string $t): bool => $t !== ''));
-                $lanes[] = [trim($m[3]), min(20, (int)$m[1]), $triggers];
+            if (preg_match('/^\s*(\d+)\s*(?:>\s*(\d*\.?\d+)\s*)?(?:@([^:]*))?:\s*(.+)$/s', (string)$entry, $m) === 1 && (int)$m[1] > 0) {
+                $triggers = array_values(array_filter(array_map('trim', explode(',', (string)$m[3])), static fn (string $t): bool => $t !== ''));
+                $minScore = $m[2] !== '' ? max(0.0, min(1.0, (float)$m[2])) : null;
+                $lanes[] = [trim($m[4]), min(20, (int)$m[1]), $triggers, $minScore];
             }
         }
 
@@ -1968,10 +2009,12 @@ final class RagService implements LoggerAwareInterface
         if ($kept === []) {
             return $hits;
         }
-        if ($maxHits > 0 && count($hits) + count($kept) > $maxHits) {
-            $hits = array_slice($hits, 0, max(0, $maxHits - count($kept)));
-        }
-
+        // The kept documents come in addition. Cut to maxContextHits, a
+        // follow-up lost half of what the retrieval lanes had found (about
+        // ten documents in the first turn, five in every follow-up), and
+        // often only one new page was left next to the old ones — the answer
+        // came out like the previous one (LINEAR 22.12.2026, 2.1: 3fedfba0,
+        // c468ffe0). At most followUpKeepCited documents are added.
         return array_merge($hits, $kept);
     }
 
@@ -2014,7 +2057,8 @@ final class RagService implements LoggerAwareInterface
      * 30.11. P10, 01.12.2026 P6). A follow-up counts as a new subject when it
      * has at least two words of five letters or more that neither the
      * previous question nor the previous answer contains (whole words, no
-     * reaction words) and no word that refers back ("das", "dort", "it").
+     * reaction words, no words asking for detail — REQUEST_WORDS) and no word
+     * that refers back ("das", "dort", "it").
      * "wie aktiviere ich die Wärmeleistung?" after an answer that named the
      * Wärmeleistung stays a follow-up; so does "edit dach".
      */
@@ -2043,7 +2087,8 @@ final class RagService implements LoggerAwareInterface
         $known = array_flip($known[0]);
         $own = 0;
         foreach (array_unique($all[0]) as $word) {
-            if (mb_strlen($word) >= 5 && !isset($known[$word]) && !in_array($word, self::REACTION_WORDS, true)) {
+            if (mb_strlen($word) >= 5 && !isset($known[$word]) && !in_array($word, self::REACTION_WORDS, true)
+                && !in_array($word, self::REQUEST_WORDS, true)) {
                 $own++;
             }
         }
@@ -2074,7 +2119,7 @@ final class RagService implements LoggerAwareInterface
         $previousWords = array_flip($previousWords[0]);
         preg_match_all('/\p{L}[\p{L}\p{N}-]{3,}/u', mb_strtolower($question), $words);
         foreach ($words[0] as $word) {
-            if (!in_array($word, self::REACTION_WORDS, true) && !isset($previousWords[$word])) {
+            if (!in_array($word, self::REACTION_WORDS, true) && !in_array($word, self::REQUEST_WORDS, true) && !isset($previousWords[$word])) {
                 return true;
             }
         }
@@ -2241,7 +2286,7 @@ final class RagService implements LoggerAwareInterface
      * questions when searched on its own, 12 of 24 in the joint list.
      *
      * @param array<string,mixed> $searchOptions
-     * @param list<array{0:string,1:int,2:list<string>}> $lanes
+     * @param list<array{0:string,1:int,2:list<string>,3:?float}> $lanes
      * @return list<array<string,mixed>>
      */
     private function searchLanes(
@@ -2261,7 +2306,7 @@ final class RagService implements LoggerAwareInterface
         $website = ($searchOptions['websiteQuestion'] ?? false) === true;
         unset($searchOptions['websiteQuestion']);
         $websiteLanes = [];
-        foreach ($lanes as $laneNo => [$filter, $count, $triggers]) {
+        foreach ($lanes as $laneNo => [$filter, $count, $triggers, $minScore]) {
             // "#website" as trigger: the lane searches only for a question the
             // title writer found to be about the company or its website. All
             // pages share one lane otherwise, and among ten thousand help
@@ -2280,6 +2325,11 @@ final class RagService implements LoggerAwareInterface
             $laneOptions['filters']['__rawFilters'] = array_merge(is_array($existing) ? $existing : [], [$filter]);
             $factor = $collapseByTitle ? self::TITLE_COLLAPSE_OVERFETCH : self::COLLAPSE_OVERFETCH;
             $laneOptions['perPage'] = min($count * $factor, self::COLLAPSE_MAX_FETCH);
+            if ($minScore !== null) {
+                $laneOptions['rankingScoreThreshold'] = $minScore;
+                // Nothing above the floor is an answer, not a typo to recover from.
+                $laneOptions['recover'] = false;
+            }
             foreach (self::fusedRequests($query, $laneOptions) as $request) {
                 $laneRequests[$laneNo][] = count($requests);
                 $requests[] = $request;
@@ -2683,6 +2733,37 @@ final class RagService implements LoggerAwareInterface
         return $this->lastAskedInstead;
     }
 
+    /**
+     * What the protocol keeps on how the last answer came about, beyond the
+     * answer itself: the withdrawal or question back with the model's draft,
+     * otherwise the cuts of the guard listeners with the draft, and the
+     * rewritten search query. Every intervention is visible there — a cut
+     * sentence used to leave no trace (LINEAR 22.12.2026, 2.5). Empty when
+     * nothing happened.
+     */
+    public function protocolNote(): string
+    {
+        $lines = [];
+        if ($this->lastWithdrawal !== null) {
+            $lines[] = $this->lastWithdrawal;
+        } elseif ($this->lastAskedInstead !== null) {
+            $lines[] = $this->lastAskedInstead;
+        } elseif ($this->lastRevision !== null) {
+            $lines[] = 'revised: ' . $this->lastRevision;
+        }
+        if ($this->lastSearchQuery !== null) {
+            $lines[] = 'search query: ' . mb_substr($this->lastSearchQuery, 0, 300);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /** Why guard listeners cut the last answer, with the draft; null when nobody did. */
+    public function lastRevision(): ?string
+    {
+        return $this->lastRevision;
+    }
+
     public function lastModel(): string
     {
         return $this->lastModel;
@@ -2789,6 +2870,9 @@ final class RagService implements LoggerAwareInterface
             $replacement = $event->getReplacement();
             if ($replacement === null) {
                 $revised = $event->getRevisedAnswer();
+                if ($revised !== null) {
+                    $this->lastRevision = implode('; ', $event->getRevisionReasons()) . ' — ' . mb_substr($answer, 0, 600);
+                }
                 // A revision may take out or add citation markers; the cited
                 // sources follow the text that is shown.
                 return $revised === null ? [$answer, $citedIds] : [$revised, $this->groundedCitations($site, $revised, $hits)];

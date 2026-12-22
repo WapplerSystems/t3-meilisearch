@@ -474,6 +474,9 @@
             <trans-unit id="be.protocol.worklist.language_mismatch" resname="be.protocol.worklist.language_mismatch">
                 <source>answer in another language</source>
             </trans-unit>
+            <trans-unit id="be.protocol.worklist.guard_cut" resname="be.protocol.worklist.guard_cut">
+                <source>answer cut by the guard</source>
+            </trans-unit>
             <trans-unit id="be.protocol.worklist.platform_mismatch" resname="be.protocol.worklist.platform_mismatch">
                 <source>platform of the page ≠ answer</source>
             </trans-unit>

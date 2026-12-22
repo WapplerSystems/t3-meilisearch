@@ -44,6 +44,9 @@ final class RagAnswerGuardEvent
 
     private ?string $revised = null;
 
+    /** @var list<string> why the answer was revised, in order */
+    private array $revisionReasons = [];
+
     private ?Clarification $clarification = null;
 
     private ?string $routedTopic = null;
@@ -85,12 +88,32 @@ final class RagAnswerGuardEvent
      * Rewrite the wording of the answer, keeping its citations. Later
      * listeners see the revised text in getAnswer(). Ignored once the answer
      * is withdrawn.
+     *
+     * $reason names the rule for the protocol: a cut sentence was invisible
+     * there, only withdrawals had a reason (LINEAR 22.12.2026, 69c6bf31 —
+     * the answer began with "jedoch", and nobody could tell which filter
+     * had taken the sentence before it).
      */
-    public function revise(string $answer): void
+    public function revise(string $answer, string $reason = ''): void
     {
-        if (!$this->isWithdrawn()) {
-            $this->revised = $answer;
+        if ($this->isWithdrawn()) {
+            return;
         }
+        if ($answer !== $this->getAnswer()) {
+            $this->revisionReasons[] = $reason !== '' ? $reason : 'revised';
+        }
+        $this->revised = $answer;
+    }
+
+    /**
+     * Why listeners revised the answer, in order; empty when nobody did or the
+     * revisions left the text as it was.
+     *
+     * @return list<string>
+     */
+    public function getRevisionReasons(): array
+    {
+        return $this->getRevisedAnswer() === null ? [] : $this->revisionReasons;
     }
 
     /**
