@@ -180,6 +180,29 @@ final class RagService implements LoggerAwareInterface
     private ?string $lastSearchQuery = null;
 
     /**
+     * Context of the last ask() as the model got it (after retrieval, kept
+     * citations and context entries), null when retrieval did not run. With
+     * the internal option "contextHits" a comparison run hands it back
+     * unchanged, so every variant answers from the same documents
+     * (LINEAR 22.12.2026, Vergleichstest).
+     *
+     * @var list<array<string,mixed>>|null
+     */
+    private ?array $lastContextHits = null;
+
+    /** The model's reply of the last ask() before any guard touched it. */
+    private ?string $lastRawAnswer = null;
+
+    /**
+     * Evidence step of the last ask() with the internal option "evidenceFirst":
+     * the quotes the model named, each with whether it was found verbatim in
+     * the entry it names.
+     *
+     * @var array{raw:string,quotes:list<array{id:string,quote:string,found:bool}>}|null
+     */
+    private ?array $lastEvidence = null;
+
+    /**
      * Milliseconds since the start of the last ask()/askStreaming() at the end
      * of each phase, in order: rewrite, titles, retrieval, firstToken (stream),
      * answer, guard, notes, suggestions. Logged once per answer and printed by
@@ -923,12 +946,21 @@ final class RagService implements LoggerAwareInterface
         $this->lastAskedInstead = null;
         $this->lastRevision = null;
         $this->lastSearchQuery = null;
+        $this->lastContextHits = null;
+        $this->lastRawAnswer = null;
+        $this->lastEvidence = null;
         $this->startTimings();
         $question = $this->clarificationChoice($site, trim($question), $options);
         $options = $this->withKnowledgeLanguage($site, $this->withQuestionLanguage($site, $question, $options));
         if ($question === '') {
             return RagAnswer::noContext();
         }
+        // Frozen context of a comparison run (internal only): no rewrite, no
+        // search, no fixed reply and no question back — only the answer step
+        // and the guards run, so variants differ in nothing else.
+        $frozenHits = $this->isInternal($options) && is_array($options['contextHits'] ?? null)
+            ? array_values(array_filter($options['contextHits'], 'is_array'))
+            : null;
 
         $settings = $site->getSettings();
         $providerName = trim((string)$settings->get('meilisearch.rag.provider', ''));
@@ -956,12 +988,12 @@ final class RagService implements LoggerAwareInterface
         ), $site);
         $this->eventDispatcher->dispatch($event);
 
-        if (($previous = $this->previousSourcesAnswer($site, $event->question, $conversation, $options)) !== null) {
+        if ($frozenHits === null && ($previous = $this->previousSourcesAnswer($site, $event->question, $conversation, $options)) !== null) {
             $this->eventDispatcher->dispatch(new AfterRagAnswerEvent($event->question, $previous, $site, $this->resolveLanguageId($options), $this->isInternal($options)));
             return $previous;
         }
-        $fixed = $this->fixedAnswer($site, $event->question, $options, $conversation)
-            ?? ($this->repeatedQuestionAnswer($site, $event->question, $conversation, $options)[0] ?? null);
+        $fixed = $frozenHits !== null ? null : ($this->fixedAnswer($site, $event->question, $options, $conversation)
+            ?? ($this->repeatedQuestionAnswer($site, $event->question, $conversation, $options)[0] ?? null));
         if ($fixed !== null) {
             $this->eventDispatcher->dispatch(new AfterRagAnswerEvent($event->question, $fixed, $site, $this->resolveLanguageId($options), $this->isInternal($options)));
             return $fixed;
@@ -981,31 +1013,36 @@ final class RagService implements LoggerAwareInterface
         // the kept citations of the previous answer would pull it back to the
         // old one (isTopicChange()). The answer still sees the conversation.
         $searchConversation = $this->isTopicChange($site, $conversation, $event->question) ? Conversation::empty() : $conversation;
-        $retrievalQuestion = $this->queryRewriter->rewrite(
-            $provider, $settings, $searchConversation, $event->question, $helperLlmOptions,
-            $this->resolveLanguageLabel($site, $options),
-        );
-        if (self::sameWording($retrievalQuestion) !== self::sameWording($event->question)) {
-            $this->lastSearchQuery = $retrievalQuestion;
-        }
-        $this->mark('rewrite');
+        if ($frozenHits !== null) {
+            $hits = $frozenHits;
+        } else {
+            $retrievalQuestion = $this->queryRewriter->rewrite(
+                $provider, $settings, $searchConversation, $event->question, $helperLlmOptions,
+                $this->resolveLanguageLabel($site, $options),
+            );
+            if (self::sameWording($retrievalQuestion) !== self::sameWording($event->question)) {
+                $this->lastSearchQuery = $retrievalQuestion;
+            }
+            $this->mark('rewrite');
 
-        $hits = $this->searchForContext(
-            $site,
-            $this->withoutFilteredTerms($event->options, $retrievalQuestion),
-            $this->withVectorQuery(
-                $this->withOwnWording($site, $this->withDocumentationQueries($site, $provider, self::withoutStripOption($event->options), $searchConversation->isEmpty() ? $event->question : $retrievalQuestion, $helperLlmOptions, $options), $searchConversation, $event->question, $retrievalQuestion),
-                $this->withoutFilteredTerms($event->options, $this->vectorQuestion($searchConversation, $event->question, $retrievalQuestion)),
-            ),
-            $maxHits,
-            $this->collapsesIdentical($settings),
-            true,
-        );
-        // Before the empty check: with fixed facts the model still sees a
-        // context and answers — an off-topic question finds nothing in the
-        // index, and "no context" would hand it the contact card.
-        $hits = $this->withPreviousCitations($site, $searchConversation, $hits, $maxHits, $options, $event->options);
-        $hits = $this->withContextEntries($site, $event->question, $this->withFixedFacts($site, $event->question, $hits), $options);
+            $hits = $this->searchForContext(
+                $site,
+                $this->withoutFilteredTerms($event->options, $retrievalQuestion),
+                $this->withVectorQuery(
+                    $this->withOwnWording($site, $this->withDocumentationQueries($site, $provider, self::withoutStripOption($event->options), $searchConversation->isEmpty() ? $event->question : $retrievalQuestion, $helperLlmOptions, $options), $searchConversation, $event->question, $retrievalQuestion),
+                    $this->withoutFilteredTerms($event->options, $this->vectorQuestion($searchConversation, $event->question, $retrievalQuestion)),
+                ),
+                $maxHits,
+                $this->collapsesIdentical($settings),
+                true,
+            );
+            // Before the empty check: with fixed facts the model still sees a
+            // context and answers — an off-topic question finds nothing in the
+            // index, and "no context" would hand it the contact card.
+            $hits = $this->withPreviousCitations($site, $searchConversation, $hits, $maxHits, $options, $event->options);
+            $hits = $this->withContextEntries($site, $event->question, $this->withFixedFacts($site, $event->question, $hits), $options);
+        }
+        $this->lastContextHits = $hits;
         $this->mark('retrieval');
         $questionTopic = $this->topicFromQuestion($site, $event->question);
         if ($hits === []) {
@@ -1019,7 +1056,7 @@ final class RagService implements LoggerAwareInterface
         // question back instead of guessing. Skips the answer call entirely.
         // A price or training question needs no product: asking "edition A
         // or B?" back only delays the visitor on the way to sales.
-        $clarification = $questionTopic === ''
+        $clarification = $questionTopic === '' && $frozenHits === null
             ? $this->clarification($site, $event->question, $conversation, $hits, $options) ?? $this->queryClassifier->classify(
                 $provider,
                 $settings,
@@ -1062,7 +1099,12 @@ final class RagService implements LoggerAwareInterface
         $this->eventDispatcher->dispatch($before);
 
         try {
+            if ($this->isInternal($options) && !empty($options['evidenceFirst']) && $before->response === null) {
+                $before->messages = $this->withEvidence($provider, $before->messages, $before->options, $hits);
+                $this->mark('evidence');
+            }
             $responseText = $before->response ?? $provider->complete($before->messages, $before->options);
+            $this->lastRawAnswer = $responseText;
             $this->mark('answer');
         } catch (LlmException $e) {
             $this->logger?->error('RAG LLM call failed: {message}', [
@@ -2756,6 +2798,81 @@ final class RagService implements LoggerAwareInterface
         }
 
         return implode("\n", $lines);
+    }
+
+    /** @return list<array<string,mixed>>|null see $lastContextHits */
+    public function lastContextHits(): ?array
+    {
+        return $this->lastContextHits;
+    }
+
+    public function lastRawAnswer(): ?string
+    {
+        return $this->lastRawAnswer;
+    }
+
+    /** @return array{raw:string,quotes:list<array{id:string,quote:string,found:bool}>}|null */
+    public function lastEvidence(): ?array
+    {
+        return $this->lastEvidence;
+    }
+
+    /**
+     * Evidence first (LINEAR 22.12.2026, Vergleichstest variant C): the model
+     * first names verbatim quotes from the entries, the program keeps only
+     * those that stand word for word in the entry they name, and the answer
+     * is then written from these quotes alone. Only for internal comparison
+     * runs; the visitor chat never takes this path.
+     *
+     * @param list<array{role:string,content:string}> $messages
+     * @param array<string,mixed> $llmOptions
+     * @param list<array<string,mixed>> $hits
+     * @return list<array{role:string,content:string}>
+     */
+    private function withEvidence(LlmProviderInterface $provider, array $messages, array $llmOptions, array $hits): array
+    {
+        $last = count($messages) - 1;
+        $ask = $messages;
+        $ask[$last]['content'] .= "\n\n---\n\nSchritt 1 von 2: Schreibe noch keine Antwort. Nenne nur die Stellen aus den Einträgen oben, die die Frage beantworten, "
+            . "jede wörtlich und ohne Änderung, eine pro Zeile im Format:\n[id] \"wörtliches Zitat\"\n"
+            . "id ist nur der Wert hinter id= des Eintrags, aus dem das Zitat stammt (z. B. [pages-123]). Zitiere Sätze aus dem Text, nicht nur den Titel. Höchstens 8 Zitate, je höchstens 2 Sätze. "
+            . "Steht die Antwort in keinem Eintrag, schreibe nur: KEINE";
+        $raw = $provider->complete($ask, $llmOptions);
+
+        $bodies = [];
+        foreach ($hits as $hit) {
+            $bodies[(string)($hit['id'] ?? '')] = self::evidenceText((string)($hit['title'] ?? '') . "\n" . PromptBuilder::contextBody($hit) . "\n" . (string)($hit['content'] ?? ''));
+        }
+        $quotes = [];
+        if (preg_match_all('/^\s*(?:[-*]\s*)?\[([^\]]+)\]\s*(.+?)\s*$/mu', $raw, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $match) {
+                // Models copy the whole entry header ("id=pages-1 | type=page | …").
+                $id = preg_match('/\bid=([^\s|\]]+)/', $match[1], $idMatch) === 1 ? $idMatch[1] : trim($match[1]);
+                $quote = trim($match[2], " \t\"„“”»«");
+                $needle = self::evidenceText(trim($quote, " .…\t"));
+                $found = mb_strlen($needle) >= 8 && isset($bodies[$id]) && str_contains($bodies[$id], $needle);
+                $quotes[] = ['id' => $id, 'quote' => $quote, 'found' => $found];
+            }
+        }
+        $this->lastEvidence = ['raw' => $raw, 'quotes' => $quotes];
+
+        $kept = array_values(array_filter($quotes, static fn (array $q): bool => $q['found']));
+        $list = $kept === []
+            ? '(keine geprüften Belegstellen)'
+            : implode("\n", array_map(static fn (array $q): string => '[' . $q['id'] . '] "' . $q['quote'] . '"', $kept));
+        $messages[$last]['content'] .= "\n\n---\n\nGeprüfte Belegstellen (wörtlich in den Einträgen gefunden):\n" . $list
+            . "\n\nSchreibe die Antwort nur aus diesen Belegstellen und nenne die Quelle wie gewohnt mit ihrer id. "
+            . "Was dort nicht steht, behauptest du nicht. Gibt es keine geprüfte Belegstelle, sagst du, dass die Dokumentation das nicht beschreibt.";
+
+        return $messages;
+    }
+
+    /** Lower case, single spaces, no markdown emphasis or quote marks — for the verbatim check of a quote. */
+    private static function evidenceText(string $text): string
+    {
+        $text = str_replace(['**', '__', '`', '„', '“', '”', '"', '»', '«'], '', $text);
+
+        return mb_strtolower(trim((string)preg_replace('/\s+/u', ' ', $text)));
     }
 
     /** Why guard listeners cut the last answer, with the draft; null when nobody did. */

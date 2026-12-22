@@ -106,6 +106,36 @@ final class AskCommand extends Command
                 'Path of the page the chat is opened on (e.g. /de/services/knowledge-base-revit/…/), as the '
                 . 'Referer of the chat in the browser gives it. Passed to retrieval as the option "pagePath" '
                 . 'for listeners that use the opened page.',
+            )
+            ->addOption(
+                'history',
+                null,
+                InputOption::VALUE_REQUIRED,
+                'JSON file with earlier rounds of the conversation, as the protocol holds them: a list of '
+                . '{question, answer, status, citedIds, sources}. They are not asked again; the question '
+                . 'continues them like a visitor\'s next round (comparison runs over protocol conversations).',
+            )
+            ->addOption(
+                'freeze',
+                null,
+                InputOption::VALUE_REQUIRED,
+                'Write the context the model got for the (last) question to this JSON file — to answer '
+                . 'later from exactly the same documents with --context.',
+            )
+            ->addOption(
+                'context',
+                null,
+                InputOption::VALUE_REQUIRED,
+                'Answer the (last) question from the context in this JSON file (written by --freeze) instead '
+                . 'of searching: no rewrite, no search, no fixed reply, no question back — only the answer and '
+                . 'the guards run. For comparison runs of prompts and models.',
+            )
+            ->addOption(
+                'evidence-first',
+                null,
+                InputOption::VALUE_NONE,
+                'Two steps: the model first names verbatim quotes, the program keeps those found word for word '
+                . 'in the entry they name, then the answer is written from these quotes only. Test only.',
             );
     }
 
@@ -173,8 +203,45 @@ final class AskCommand extends Command
         )));
         $conversation = Conversation::empty()->withId();
         $maxTurns = max(1, (int)$site->getSettings()->get('meilisearch.rag.conversation.maxTurns', 3));
+        $historyFile = trim((string)$input->getOption('history'));
+        if ($historyFile !== '') {
+            $history = is_file($historyFile) ? json_decode((string)file_get_contents($historyFile), true) : null;
+            if (!is_array($history)) {
+                $io->error('History file missing or not JSON: ' . $historyFile);
+                return Command::FAILURE;
+            }
+            foreach ($history as $round) {
+                if (!is_array($round) || trim((string)($round['question'] ?? '')) === '') {
+                    continue;
+                }
+                $cited = array_values(array_map('strval', (array)($round['citedIds'] ?? [])));
+                $conversation = $conversation->withTurn(new Turn(
+                    (string)$round['question'],
+                    (string)($round['answer'] ?? ''),
+                    $cited,
+                    ($round['status'] ?? '') === 'clarify' ? Turn::KIND_CLARIFICATION : Turn::KIND_ANSWER,
+                    CitationRenderer::citationsFor(array_values(array_filter((array)($round['sources'] ?? []), 'is_array')), $cited),
+                ), $maxTurns);
+            }
+        }
+        // Frozen context and the evidence step apply to the question that is
+        // measured — the last one; earlier follow-ups run as usual.
+        $lastOptions = [];
+        $contextFile = trim((string)$input->getOption('context'));
+        if ($contextFile !== '') {
+            $frozen = is_file($contextFile) ? json_decode((string)file_get_contents($contextFile), true) : null;
+            if (!is_array($frozen)) {
+                $io->error('Context file missing or not JSON: ' . $contextFile);
+                return Command::FAILURE;
+            }
+            $lastOptions['contextHits'] = $frozen;
+        }
+        if ($input->getOption('evidence-first')) {
+            $lastOptions['evidenceFirst'] = true;
+        }
         foreach ($questions as $index => $current) {
-            $answer = $this->ragService->ask($site, (string)$current, ['internal' => true, 'conversation' => $conversation] + $options);
+            $roundOptions = $index === count($questions) - 1 ? $lastOptions + $options : $options;
+            $answer = $this->ragService->ask($site, (string)$current, ['internal' => true, 'conversation' => $conversation] + $roundOptions);
             if (($answer->status === 'ok' || $answer->status === 'clarify') && $index < count($questions) - 1) {
                 $conversation = $conversation->withTurn(new Turn(
                     (string)$current,
@@ -191,6 +258,10 @@ final class AskCommand extends Command
                 $output->writeln($this->toJson((string)$current, $answer));
             }
             $question = (string)$current;
+        }
+        $freezeFile = trim((string)$input->getOption('freeze'));
+        if ($freezeFile !== '' && $this->ragService->lastContextHits() !== null) {
+            file_put_contents($freezeFile, json_encode($this->ragService->lastContextHits(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
         }
         if ($input->getOption('json')) {
             $output->writeln($this->toJson($question, $answer));
@@ -251,6 +322,9 @@ final class AskCommand extends Command
             'protocolNote' => $this->ragService->protocolNote(),
             'model' => $this->ragService->lastModel(),
             'timings' => $this->ragService->lastTimings(),
+            'rawAnswer' => $this->ragService->lastRawAnswer(),
+            'contextIds' => array_map(static fn (array $hit): string => (string)($hit['id'] ?? ''), $this->ragService->lastContextHits() ?? []),
+            'evidence' => $this->ragService->lastEvidence(),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 }
