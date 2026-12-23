@@ -22,7 +22,7 @@ return [
         'enablecolumns' => [
             'disabled' => 'hidden',
         ],
-        'iconfile' => 'EXT:core/Resources/Public/Icons/T3Icons/svgs/actions/actions-book-open.svg',
+        'typeicon_classes' => ['default' => 'actions-book'],
         'searchFields' => 'term,replacements,evidence',
         // Kind decides whether `replacements` is meaningful at all, so the
         // form has to re-render when it changes.
