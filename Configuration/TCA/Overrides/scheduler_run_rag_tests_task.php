@@ -22,7 +22,7 @@ ExtensionManagementUtility::addRecordType(
         'label' => 'LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:task.ragTests.title',
         'description' => 'LLL:EXT:ws_meilisearch/Resources/Private/Language/locallang_be.xlf:task.ragTests.description',
         'value' => RunRagTestsTask::class,
-        'icon' => 'tx-scheduler-task',
+        'icon' => 'mimetypes-x-tx_scheduler_task_group',
         'group' => 'scheduler',
     ],
     '
