@@ -27,16 +27,6 @@
       <code><![CDATA[\GeorgRinger\News\Domain\Repository\NewsRepository]]></code>
     </UndefinedClass>
   </file>
-  <file src="Classes/Mcp/Tool/AskAssistantTool.php">
-    <NoValue>
-      <code><![CDATA[$row]]></code>
-    </NoValue>
-  </file>
-  <file src="Classes/Mcp/Tool/ProtocolGetTool.php">
-    <NoValue>
-      <code><![CDATA[$row]]></code>
-    </NoValue>
-  </file>
   <file src="Classes/Middleware/RagStreamMiddleware.php">
     <TaintedHeader>
       <code><![CDATA[header('Set-Cookie: ' . $cookie, false)]]></code>
